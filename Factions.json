@@ -1,7 +1,7 @@
 { "factions":  [
     {
-      "id": "Cats",
-      "name_deu": "",
+      "id": "cats",
+      "name_deu": "Marquise de Katz",
       "name_eng": "Marquise de Cat",
       "number_of_warriors": 25,
       "buildings": {"sawmill": 6, "workshop": 6, "recruiter": 6},
@@ -9,8 +9,8 @@
       "other_pieces": null
     },
     {
-      "id": "Birds",
-      "name_deu": "",
+      "id": "birds",
+      "name_deu": "Baumkronen-Dynastie",
       "name_eng": "Eyrie Dynasties",
       "number_of_warriors": 22,
       "buildings": {"roost": 7},
