@@ -1,7 +1,11 @@
+from __future__ import annotations
+
 import json
 from dataclasses import dataclass, field
 
 from Maps import MAPS, Map
+
+CLEARING_DATA = {"id": "%s"}
 
 with open("Factions.json") as file:
     FACTIONS = json.load(file)
@@ -48,6 +52,50 @@ class Player:
         self.seat = seat
 
 
+@dataclass
+class ClearingState:
+    id: int
+    board: BoardState
+    warriors: dict[str, int] = field(default_factory=dict)  # Fraktion -> Anzahl
+    tokens: dict[str, int] = field(default_factory=dict)
+    buildings: dict[str, int] = field(default_factory=dict)
+    ruin_items: dict[str, int] = field(default_factory=dict)
+    other_pieces: dict[str, int] = field(default_factory=dict)
+
+    @property
+    def map_info(self) -> dict:
+        return self.board.map.clearings[self.id]
+
+    @property
+    def suit(self) -> str:
+        return self.map_info["type"]
+
+    @property
+    def spots(self) -> int:
+        return self.map_info["spots"]
+
+    @property
+    def ruins(self) -> int:
+        return self.map_info["ruins"]
+
+    @property
+    def neighbor_ids(self) -> set[int]:
+        return self.board.map.links[self.id]
+
+    @property
+    def river_neighbor_ids(self) -> set[int]:
+        return self.board.map.river[self.id]
+
+
+class BoardState:
+    def __init__(self, root_map: Map) -> None:
+        self.map = root_map
+        self.clearings = [
+            ClearingState(id=cid, board=self) for cid in root_map.clearings
+        ]
+        self.clearings_by_id = {c.id: c for c in self.clearings}
+
+
 class Game:
     def __init__(
         self,
@@ -58,12 +106,21 @@ class Game:
         use_landmarks: bool = False,
         use_bots: bool = False,
     ) -> None:
-        self.players = players
+        self.players = sorted(players, key=lambda p: p.seat)
+        self.chosen_map = chosen_map
+        self.chosen_deck = chosen_deck
         self.chosen_map = chosen_map
         self.chosen_deck = chosen_deck
         self.use_hirelings = use_hirelings
         self.use_landmarks = use_landmarks
         self.use_bots = use_bots
+
+        self.boardstate = BoardState(chosen_map)
+
+    def set_up(self) -> None:
+        for player in self.players:
+            if player.faction.id == "cats":
+                pass
 
 
 def load_all_faction_data(data: dict) -> list[Faction]:
@@ -80,10 +137,12 @@ def find_faction_by_name(name: str) -> Faction:
 _factions = load_all_faction_data(FACTIONS)
 
 
-f1 = find_faction_by_name("Cats")
-f2 = find_faction_by_name("Birds")
-p1 = Player("Marco", f1, 1)
-p2 = Player("Mareike", f2, 2)
-m = MAPS["autumn"]
-deck = Deck("Base")
+f1 = find_faction_by_name("Cats")  # User input
+f2 = find_faction_by_name("Birds")  # User input
+p1 = Player("Marco", f1, 1)  # User input
+p2 = Player("Mareike", f2, 2)  # User input
+m = MAPS["autumn"]  # User input
+deck = Deck("Base")  # User input
 g = Game([p1, p2], m, deck)
+g.set_up()
+print(g.boardstate.clearings_by_id[1].river_neighbor_ids)
