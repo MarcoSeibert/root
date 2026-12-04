@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from typing import ClassVar, Literal
 
 from Maps import MAPS, Map
 
@@ -62,6 +63,8 @@ class ClearingState:
     ruin_items: dict[str, int] = field(default_factory=dict)
     other_pieces: dict[str, int] = field(default_factory=dict)
 
+    kind: ClassVar[Literal["clearing"]] = "clearing"
+
     @property
     def map_info(self) -> dict:
         return self.board.map.clearings[self.id]
@@ -84,7 +87,37 @@ class ClearingState:
 
     @property
     def river_neighbor_ids(self) -> set[int]:
-        return self.board.map.river[self.id]
+        return self.board.map.river[self.id]#
+
+    def add_warriors(self, faction: str, amount: int) -> None:
+        self.warriors[faction] = self.warriors.get(faction, 0) + amount
+
+    def remove_warriors(self, faction: str, amount: int) -> None:
+        current = self.warriors.get(faction, 0)
+        if amount > current:
+            self.warriors[faction] = 0
+        self.warriors[faction] = current - amount
+
+@dataclass
+class ForestState:
+    id: str
+    board: BoardState
+    warriors: dict[str, int] = field(default_factory=dict)
+
+    kind: ClassVar[Literal["forest"]] = "forest"
+
+    @property
+    def adjacent_clearing_ids(self) -> set[int]:
+        return self.board.map.forest_links[self.id]
+
+    def add_warriors(self, faction: str, amount: int) -> None:
+        self.warriors[faction] = self.warriors.get(faction, 0) + amount
+
+    def remove_warriors(self, faction: str, amount: int) -> None:
+        current = self.warriors.get(faction, 0)
+        if amount > current:
+            self.warriors[faction] = 0
+        self.warriors[faction] = current - amount
 
 
 class BoardState:
@@ -94,6 +127,11 @@ class BoardState:
             ClearingState(id=cid, board=self) for cid in root_map.clearings
         ]
         self.clearings_by_id = {c.id: c for c in self.clearings}
+
+        self.forests = [
+            ForestState(id=fid, board=self) for fid in root_map.forest_links
+        ]
+        self.forests_by_id = {f.id: f for f in self.forests}
 
 
 class Game:
