@@ -1,15 +1,23 @@
 from __future__ import annotations
 
+import enum
 import json
+import logging
+import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import ClassVar, Literal
 
+from Constants import GAME_SETUP
 from Maps import MAPS, Map
 
-CLEARING_DATA = {"id": "%s"}
 
-with open("Factions.json") as file:
-    FACTIONS = json.load(file)
+def configure_logging(level: int = logging.INFO) -> None:
+    logging.basicConfig(
+        level=level,
+        format="%(asctime)s | %(levelname)-8s | %(name)s: %(message)s",
+        datefmt="%H:%M:%S",
+        stream=sys.stdout,
+    )
 
 
 class Deck:
@@ -171,6 +179,8 @@ class BoardState:
 
 
 class Game:
+    logger = logging.getLogger("game")
+
     def __init__(
         self,
         players: list[Player],
@@ -190,34 +200,98 @@ class Game:
         self.board_state = BoardState(chosen_map)
 
     def set_up(self) -> None:
+        setup_logger = logging.getLogger(GAME_SETUP)
+        set_ups: dict[FactionId, Callable[[Player], None]] = {
+            FactionId.CATS: self._set_up_cats,
+            FactionId.BIRDS: self._set_up_birds,
+        }
         for player in self.players:
-            if player.faction.id == "cats":
-                pass
+            setup_logger.info(
+                "Setting up player %s as %s", player.name, player.faction.name_eng
+            )
+            set_ups[player.faction.id](player)
+
+    @staticmethod
+    def _ask_int(prompt: str, valid: set[int]) -> int:
+        while True:
+            raw = input(f"{prompt} {sorted(valid)}: ").strip()
+            try:
+                value = int(raw)
+            except ValueError:
+                print(f"Choose a number from: {sorted(valid)}")
+                continue
+            if value in valid:
+                return value
+            print(f"{value} is not valid.")
+
+    def _is_connected_trio(self, ids: list[int]) -> bool:
+        by_id = self.board_state.clearings_by_id
+        for cid in ids:
+            others = set(ids) - {cid}
+            if not by_id[cid].neighbor_ids & others:
+                return False
+        return True
+
+    def _ask_homelands(self) -> list[int]:
+        all_ids = set(self.board_state.clearings_by_id)
+        while True:
+            chosen: list[int] = []
+            for i in (1, 2, 3):
+                options = all_ids - set(chosen)
+                cid = self._ask_int(f"Homeland {i}:", set(options))
+                chosen.append(cid)
+            if self._is_connected_trio(chosen):
+                return chosen
+            print("Invalid: each homeland must be adjacent to one other.")
+
+    def _set_up_cats(self, player: Player) -> None:
+        logger = logging.getLogger(GAME_SETUP).getChild(player.faction.id)
+        logger.debug("Setting up cats")
+        player.set_start_supply()
+        board = self.board_state
+
+        homelands = self._ask_homelands()
+        logger.debug("Homelands chosen: %s", homelands)
+
+        for clearing in board.clearings:
+            amount = 2 if clearing.id in homelands else 1
+            clearing.add_warriors(player.faction.id, amount)
+            player.warriors -= amount
+        logger.debug("Troops deployed, %d warriors left in supply", player.warriors)
+
+        keep_id = self._ask_int("Keep-Clearing:", set(homelands))
+        keep = board.clearings_by_id[keep_id]
+        player.tokens["keep"] -= 1
+        keep.tokens.setdefault(player.faction.id, {})["keep"] = 1
+        logger.debug("Keep on clearing %s", keep_id)
+
+        used: set[int] = set()
+        for building in ("sawmill", "workshop", "recruiter"):
+            options = set(homelands) - used
+            cid = self._ask_int(f"Where to build: {building}?", options)
+            target = board.clearings_by_id[cid]
+            if target.free_spots() < 1:
+                raise ValueError(f"Clearing {cid} has no free spots.")
+            target.add_building(player.faction.id, building)
+            player.buildings[building] -= 1
+            used.add(cid)
+            logger.debug("%s built on clearing %s", building, cid)
+
+        logger.info(
+            "Setup done: %d warriors, %s buildings, %s token in supply",
+            player.warriors,
+            player.buildings,
+            player.tokens,
+        )
+
+    def _set_up_birds(self, player: Player) -> None:
+        logger = logging.getLogger(GAME_SETUP).getChild(player.faction.id)
+        logger.debug("Setting up birds")
+
+        x = self.board_state
+        print(x.map.name)  # just for code smells
 
 
-def load_all_faction_data(data: dict) -> list[Faction]:
-    return [Faction.from_dict(f) for f in data["factions"]]
-
-
-def find_faction_by_name(name: str) -> Faction:
-    faction = next((f for f in _factions if f.is_faction_matching(name)), None)
-    if faction is None:
-        raise ValueError(f"Unbekannte Fraktion: {name!r}")
-    return faction
-
-
-_factions = load_all_faction_data(FACTIONS)
-
-
-f1 = find_faction_by_name("Cats")  # User input
-f2 = find_faction_by_name("Birds")  # User input
-p1 = Player("Marco", f1, 1)  # User input
-p2 = Player("Mareike", f2, 2)  # User input
-m = MAPS["autumn"]  # User input
-deck = Deck("Base")  # User input
-g = Game([p1, p2], m, deck)
-g.set_up()
-print(g.boardstate.clearings_by_id[1].river_neighbor_ids)
 if __name__ == "__main__":
     configure_logging(logging.DEBUG)
     factions = Faction.all_from_file()
