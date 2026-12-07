@@ -5,8 +5,7 @@
       "name_eng": "Marquise de Cat",
       "number_of_warriors": 25,
       "buildings": {"sawmill": 6, "workshop": 6, "recruiter": 6},
-      "tokens": {"wood": 8, "keep": 1},
-      "other_pieces": null
+      "tokens": {"wood": 8, "keep": 1}
     },
     {
       "id": "birds",
@@ -15,8 +14,7 @@
       "number_of_warriors": 20,
       "buildings": {"roost": 7},
       "tokens": null,
-      "other_pieces": {"vizier_cards": 2, "leader_cards": 4},
-      "leaders": {
+      "faction_cards": {
         "builder":     {"viziers": ["recruit", "move"]},
         "charismatic": {"viziers": ["recruit", "battle"]},
         "commander":   {"viziers": ["move", "battle"]},

@@ -1,3 +1,5 @@
+from __future__ import annotations  # for AI assistance
+
 import enum
 import json
 import logging
@@ -25,23 +27,40 @@ class Deck:
 
 
 class FactionId(enum.StrEnum):
+    """Zählt alle Fraktionen auf."""
+
     CATS = "cats"
     BIRDS = "birds"
 
 
 @dataclass
 class Faction:
+    """Repräsentiert eine Fraktion.
+
+    Attributes:
+        id: Fraktions-ID.
+        name_deu: Name der Fraktion auf Deutsch.
+        name_eng: Name der Fraktion auf Englisch.
+        number_of_warriors: Gesamtanzahl der Krieger.
+        buildings: Art und Gesamtanzahl der Gebäude.
+        tokens: Art und Gesamtanzahl der Plättchen.
+        faction_cards: Fraktionsspezifische Karten, falls vorhanden.
+    """
+
     id: FactionId
     name_deu: str = ""
     name_eng: str = ""
     number_of_warriors: int = 0
     buildings: dict[str, int] = field(default_factory=dict)
     tokens: dict[str, int] = field(default_factory=dict)
-    other_pieces: dict[str, int] = field(default_factory=dict)
-    leaders: dict[str, dict] = field(default_factory=dict)
+    faction_cards: dict[str, dict] = field(default_factory=dict)
 
     @classmethod
     def from_dict(cls, d: dict) -> Faction:
+        """Erzeugt eine Faction aus den JSON-Daten.
+
+        Nur "id" ist Pflicht. Fehlende oder None-Werte werden durch Standardwerte ersetzt.
+        """
         return cls(
             id=FactionId(d["id"]),
             name_deu=d.get("name_deu", ""),
@@ -49,27 +68,30 @@ class Faction:
             number_of_warriors=d.get("number_of_warriors", 0),
             buildings=d.get("buildings") or {},
             tokens=d.get("tokens") or {},
-            other_pieces=d.get("other_pieces") or {},
-            leaders=d.get("leaders") or {},
+            faction_cards=d.get("faction_cards") or {},
         )
 
     @classmethod
     def list_from_data(cls, data: dict) -> list[Faction]:
+        """Erzeugt aus bereits geladenen JSON-Daten die Liste aller Fraktionen."""
         return [cls.from_dict(f) for f in data["factions"]]
 
     @classmethod
     def all_from_file(cls, path: str = "Factions.json") -> list[Faction]:
-        with open(path) as file:
+        """Liest eine JSON-Datei ein und gibt alle darin definierten Fraktionen zurück."""
+        with open(path, encoding="utf-8") as file:
             return cls.list_from_data(json.load(file))
 
     @classmethod
     def find_by_name(cls, name: str, factions_list: list[Faction]) -> Faction:
+        """Findet eine Fraktion mithilfe ihres Namens."""
         faction = next((f for f in factions_list if f.is_faction_matching(name)), None)
         if faction is None:
             raise ValueError(f"Unbekannte Fraktion: {name!r}")
         return faction
 
     def is_faction_matching(self, name: str) -> bool:
+        """Überprüft die Fraktion mithilfe von ID oder deutschem oder englischem Namen."""
         n = name.lower()
         return bool(n) and any(
             n == s.lower() for s in (self.id, self.name_deu, self.name_eng)
@@ -78,6 +100,18 @@ class Faction:
 
 @dataclass
 class Player:
+    """Repräsentiert einen Spieler.
+
+    Attributes:
+        name: Name des Spielers.
+        faction: Gewählte Fraktion des Spielers.
+        seat: Sitzreihenfolge des Spielers.
+        score: Aktuelle Punktzahl des Spielers.
+        warriors: Anzahl der Krieger im Vorrat.
+        buildings: Art und Anzahl der Gebäude im Vorrat.
+        tokens: Art und Anzahl der Plättchen im Vorrat.
+    """
+
     name: str
     faction: Faction
     seat: int
@@ -85,19 +119,30 @@ class Player:
     warriors: int = 0
     buildings: dict[str, int] = field(default_factory=dict)
     tokens: dict[str, int] = field(default_factory=dict)
-    other_pieces: dict[str, int] = field(default_factory=dict)
     leader: str = ""
     vizier_columns: list[str] = field(default_factory=list)
 
     def set_start_supply(self) -> None:
+        """Setze den Vorrat des Spielers anhand der Fraktionswerte."""
         self.warriors = self.faction.number_of_warriors
         self.buildings = dict(self.faction.buildings)
         self.tokens = dict(self.faction.tokens)
-        self.other_pieces = dict(self.faction.other_pieces)
 
 
 @dataclass
 class ClearingState:
+    """Repräsentiert eine Lichtung.
+
+    Attributes:
+        id: Numerische ID der Lichtung.
+        board:
+        remaining_ruins: Anzahl der verbliebenen Ruinen.
+        warriors: Anzahl der Krieger je Fraktion.
+        tokens: Anzahl der Plättchen je Fraktion.
+        buildings: Anzahl der Gebäude je Fraktion.
+        ruin_items: Gegenstände, die unter den Ruinen vergraben sind.
+    """
+
     id: int
     board: BoardState
     remaining_ruins: int = 0
@@ -105,46 +150,61 @@ class ClearingState:
     tokens: dict[FactionId, dict[str, int]] = field(default_factory=dict)
     buildings: dict[FactionId, dict[str, int]] = field(default_factory=dict)
     ruin_items: dict[str, int] = field(default_factory=dict)
-    other_pieces: dict[FactionId, dict[str, int]] = field(default_factory=dict)
 
     @property
     def map_info(self) -> ClearingInfo:
+        """Statische Daten der Lichtung."""
         return self.board.map.clearings[self.id]
 
     @property
     def suit(self) -> str:
+        """Gemeinschaft (Farbe) der Lichtung."""
         return self.map_info.suit
 
     @property
     def spots(self) -> int:
+        """Anzahl der Bauplätze der Lichtung."""
         return self.map_info.spots
 
     @property
     def initial_ruins(self) -> int:
+        """Anzahl der Ruinen zu Spielbeginn."""
         return self.map_info.ruins
 
     @property
     def neighbor_ids(self) -> set[int]:
+        """IDs aller über Wege direkt verbundenen Lichtungen."""
         return self.board.map.links[self.id]
 
     @property
     def river_neighbor_ids(self) -> set[int]:
+        """IDs aller über den Fluss erreichbaren Nachbarlichtungen.
+
+        Leer, wenn die Lichtung nicht am Fluss liegt.
+        """
         return self.board.map.river.get(self.id, set())
 
     def add_warriors(self, faction: FactionId, amount: int) -> None:
+        """Fügt eine Anzahl von Kriegern einer Fraktion zur Lichtung hinzu"""
         self.warriors[faction] = self.warriors.get(faction, 0) + amount
 
     def remove_warriors(self, faction: FactionId, amount: int) -> int:
+        """Entfernt Krieger einer Fraktion von der Lichtung
+
+        Returns:
+            Anzahl der tatsächlich entfernten Krieger (höchstens `amount`)."""
         current = self.warriors.get(faction, 0)
         removed = min(current, amount)
         self.warriors[faction] = current - removed
         return removed
 
     def add_building(self, faction: FactionId, building: str, amount: int = 1) -> None:
+        """Fügt eine Anzahl von Gebäuden einer Fraktion und eines Typs "building" hinzu."""
         slot = self.buildings.setdefault(faction, {})
         slot[building] = slot.get(building, 0) + amount
 
     def free_spots(self) -> int:
+        """Zählt die freien Bauplätze der Lichtung."""
         return (
             self.spots
             - self.remaining_ruins
@@ -152,9 +212,13 @@ class ClearingState:
         )
 
     def remove_ruin(self) -> None:
+        """Entfernt eine Ruine von der Lichtung."""
         if self.remaining_ruins <= 0:
             raise ValueError(f"Clearing {self.id} has no ruin left to remove.")
         self.remaining_ruins -= 1
+
+    def get_ruler(self):
+        pass
 
 
 @dataclass
@@ -381,14 +445,16 @@ class Game:
         logger.debug("Roost placed, %d warriors left in supply", player.warriors)
 
         # Leader wählen
-        leaders = sorted(player.faction.leaders)
+        leaders = sorted(player.faction.faction_cards)
         logger.info("Available leaders: %s", leaders)
         index = self._ask_int("Leader (1-4)", {1, 2, 3, 4})
         player.leader = leaders[index - 1]
         logger.info("Leader chosen: %s", player.leader)
 
         # Viziers in die Leader-Spalten
-        player.vizier_columns = list(player.faction.leaders[player.leader]["viziers"])
+        player.vizier_columns = list(
+            player.faction.faction_cards[player.leader]["viziers"]
+        )
         logger.debug("Viziers tucked into %s", player.vizier_columns)
 
         logger.info(
