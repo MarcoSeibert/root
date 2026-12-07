@@ -1,13 +1,25 @@
 from dataclasses import dataclass
 
+from typing import Literal
+
+Suit = Literal["fox", "mouse", "rabbit", "frog"]
+
+
+@dataclass(frozen=True)
+class ClearingInfo:
+    suit: Suit
+    spots: int
+    ruins: int
+
 
 @dataclass
 class Map:
     name: str
-    links: dict
-    river: dict
-    clearings: dict
-    forest_links: dict
+    links: dict[int, set[int]]
+    river: dict[int, set[int]]
+    clearings: dict[int, ClearingInfo]
+    forest_links: dict[str, set[int]]
+    edge_clearings: set[int]
 
 
 autumn_map = Map(
@@ -28,18 +40,18 @@ autumn_map = Map(
     },
     river={4: {7}, 5: {10}, 7: {4, 11}, 10: {5, 11}, 11: {7, 10}},
     clearings={
-        1: {"type": "fox", "spots": 1, "ruins": 0},
-        2: {"type": "mouse", "spots": 2, "ruins": 0},
-        3: {"type": "rabbit", "spots": 1, "ruins": 0},
-        4: {"type": "rabbit", "spots": 1, "ruins": 0},
-        5: {"type": "rabbit", "spots": 2, "ruins": 0},
-        6: {"type": "fox", "spots": 1, "ruins": 1},
-        7: {"type": "mouse", "spots": 2, "ruins": 0},
-        8: {"type": "fox", "spots": 2, "ruins": 0},
-        9: {"type": "mouse", "spots": 2, "ruins": 0},
-        10: {"type": "rabbit", "spots": 1, "ruins": 1},
-        11: {"type": "mouse", "spots": 2, "ruins": 1},
-        12: {"type": "fox", "spots": 1, "ruins": 1},
+        1: ClearingInfo("fox", spots=1, ruins=0),
+        2: ClearingInfo("mouse", spots=2, ruins=0),
+        3: ClearingInfo("rabbit", spots=1, ruins=0),
+        4: ClearingInfo("rabbit", spots=1, ruins=0),
+        5: ClearingInfo("rabbit", spots=2, ruins=0),
+        6: ClearingInfo("fox", spots=2, ruins=1),
+        7: ClearingInfo("mouse", spots=2, ruins=0),
+        8: ClearingInfo("fox", spots=2, ruins=0),
+        9: ClearingInfo("mouse", spots=2, ruins=0),
+        10: ClearingInfo("rabbit", spots=2, ruins=1),
+        11: ClearingInfo("mouse", spots=3, ruins=1),
+        12: ClearingInfo("fox", spots=2, ruins=1),
     },
     forest_links={
         "A": {1, 2, 5, 10},
@@ -50,6 +62,7 @@ autumn_map = Map(
         "F": {4, 7, 8, 12},
         "G": {4, 9, 12},
     },
+    edge_clearings={1, 2, 3, 4, 5, 6, 7, 8, 9},
 )
 
 available_maps = [autumn_map]

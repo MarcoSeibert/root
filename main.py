@@ -1,14 +1,13 @@
-from __future__ import annotations
-
 import enum
 import json
 import logging
 import sys
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from Constants import GAME_SETUP
-from Maps import MAPS, Map
+from Maps import MAPS, ClearingInfo, Map
 
 
 def configure_logging(level: int = logging.INFO) -> None:
@@ -39,6 +38,7 @@ class Faction:
     buildings: dict[str, int] = field(default_factory=dict)
     tokens: dict[str, int] = field(default_factory=dict)
     other_pieces: dict[str, int] = field(default_factory=dict)
+    leaders: dict[str, dict] = field(default_factory=dict)
 
     @classmethod
     def from_dict(cls, d: dict) -> Faction:
@@ -50,6 +50,7 @@ class Faction:
             buildings=d.get("buildings") or {},
             tokens=d.get("tokens") or {},
             other_pieces=d.get("other_pieces") or {},
+            leaders=d.get("leaders") or {},
         )
 
     @classmethod
@@ -62,8 +63,8 @@ class Faction:
             return cls.list_from_data(json.load(file))
 
     @classmethod
-    def find_by_name(cls, name: str, fs: list[Faction]) -> Faction:
-        faction = next((f for f in fs if f.is_faction_matching(name)), None)
+    def find_by_name(cls, name: str, factions_list: list[Faction]) -> Faction:
+        faction = next((f for f in factions_list if f.is_faction_matching(name)), None)
         if faction is None:
             raise ValueError(f"Unbekannte Fraktion: {name!r}")
         return faction
@@ -85,6 +86,8 @@ class Player:
     buildings: dict[str, int] = field(default_factory=dict)
     tokens: dict[str, int] = field(default_factory=dict)
     other_pieces: dict[str, int] = field(default_factory=dict)
+    leader: str = ""
+    vizier_columns: list[str] = field(default_factory=list)
 
     def set_start_supply(self) -> None:
         self.warriors = self.faction.number_of_warriors
@@ -97,6 +100,7 @@ class Player:
 class ClearingState:
     id: int
     board: BoardState
+    remaining_ruins: int = 0
     warriors: dict[FactionId, int] = field(default_factory=dict)
     tokens: dict[FactionId, dict[str, int]] = field(default_factory=dict)
     buildings: dict[FactionId, dict[str, int]] = field(default_factory=dict)
@@ -104,20 +108,20 @@ class ClearingState:
     other_pieces: dict[FactionId, dict[str, int]] = field(default_factory=dict)
 
     @property
-    def map_info(self) -> dict:
+    def map_info(self) -> ClearingInfo:
         return self.board.map.clearings[self.id]
 
     @property
     def suit(self) -> str:
-        return self.map_info["type"]
+        return self.map_info.suit
 
     @property
     def spots(self) -> int:
-        return self.map_info["spots"]
+        return self.map_info.spots
 
     @property
-    def ruins(self) -> int:
-        return self.map_info["ruins"]
+    def initial_ruins(self) -> int:
+        return self.map_info.ruins
 
     @property
     def neighbor_ids(self) -> set[int]:
@@ -141,7 +145,16 @@ class ClearingState:
         slot[building] = slot.get(building, 0) + amount
 
     def free_spots(self) -> int:
-        return self.spots - sum(sum(b.values()) for b in self.buildings.values())
+        return (
+            self.spots
+            - self.remaining_ruins
+            - sum(sum(b.values()) for b in self.buildings.values())
+        )
+
+    def remove_ruin(self) -> None:
+        if self.remaining_ruins <= 0:
+            raise ValueError(f"Clearing {self.id} has no ruin left to remove.")
+        self.remaining_ruins -= 1
 
 
 @dataclass
@@ -168,7 +181,8 @@ class BoardState:
     def __init__(self, root_map: Map) -> None:
         self.map = root_map
         self.clearings = [
-            ClearingState(id=cid, board=self) for cid in root_map.clearings
+            ClearingState(id=cid, board=self, remaining_ruins=info.ruins)
+            for cid, info in root_map.clearings.items()
         ]
         self.clearings_by_id = {c.id: c for c in self.clearings}
 
@@ -176,6 +190,21 @@ class BoardState:
             ForestState(id=fid, board=self) for fid in root_map.forest_links
         ]
         self.forests_by_id = {f.id: f for f in self.forests}
+
+    def distances_from(self, start: int) -> dict[int, int]:
+        dist = {start: 0}
+        queue = deque([start])
+        while queue:
+            cid = queue.popleft()
+            for nb in self.map.links.get(cid, ()):
+                if nb not in dist:
+                    dist[nb] = dist[cid] + 1
+                    queue.append(nb)
+        return dist
+
+    def homelands_available(self, enemy_homelands: set[int]) -> set[int]:
+        available = set(self.clearings_by_id) - enemy_homelands
+        return {cid for cid in available if self.clearings_by_id[cid].free_spots() >= 1}
 
 
 class Game:
@@ -189,6 +218,7 @@ class Game:
         use_hirelings: bool = False,
         use_landmarks: bool = False,
         use_bots: bool = False,
+        ask: Callable[[str], str] = input,
     ) -> None:
         self.players = sorted(players, key=lambda p: p.seat)
         self.chosen_map = chosen_map
@@ -196,8 +226,10 @@ class Game:
         self.use_hirelings = use_hirelings
         self.use_landmarks = use_landmarks
         self.use_bots = use_bots
+        self.ask = ask
 
         self.board_state = BoardState(chosen_map)
+        self.homelands: dict[FactionId, set[int]] = {}
 
     def set_up(self) -> None:
         setup_logger = logging.getLogger(GAME_SETUP)
@@ -211,10 +243,11 @@ class Game:
             )
             set_ups[player.faction.id](player)
 
-    @staticmethod
-    def _ask_int(prompt: str, valid: set[int]) -> int:
+    def _ask_int(self, prompt: str, valid: set[int]) -> int:
+        if not valid:
+            raise ValueError(f"No valid options for {prompt!r}")
         while True:
-            raw = input(f"{prompt} {sorted(valid)}: ").strip()
+            raw = self.ask(f"{prompt} {sorted(valid)}: ").strip()
             try:
                 value = int(raw)
             except ValueError:
@@ -232,17 +265,24 @@ class Game:
                 return False
         return True
 
-    def _ask_homelands(self) -> list[int]:
-        all_ids = set(self.board_state.clearings_by_id)
+    def _ask_homelands(self, player: Player) -> list[int]:
+        available = self.board_state.homelands_available(self._enemy_homelands(player))
         while True:
             chosen: list[int] = []
             for i in (1, 2, 3):
-                options = all_ids - set(chosen)
-                cid = self._ask_int(f"Homeland {i}:", set(options))
+                options = available - set(chosen)
+                cid = self._ask_int(f"Homeland {i}", options)
                 chosen.append(cid)
             if self._is_connected_trio(chosen):
                 return chosen
             print("Invalid: each homeland must be adjacent to one other.")
+
+    def _enemy_homelands(self, player: Player) -> set[int]:
+        enemy: set[int] = set()
+        for fid, ids in self.homelands.items():
+            if fid != player.faction.id:
+                enemy |= ids
+        return enemy
 
     def _set_up_cats(self, player: Player) -> None:
         logger = logging.getLogger(GAME_SETUP).getChild(player.faction.id)
@@ -250,7 +290,8 @@ class Game:
         player.set_start_supply()
         board = self.board_state
 
-        homelands = self._ask_homelands()
+        homelands = self._ask_homelands(player)
+        self.homelands[player.faction.id] = set(homelands)
         logger.debug("Homelands chosen: %s", homelands)
 
         for clearing in board.clearings:
@@ -259,14 +300,24 @@ class Game:
             player.warriors -= amount
         logger.debug("Troops deployed, %d warriors left in supply", player.warriors)
 
-        keep_id = self._ask_int("Keep-Clearing:", set(homelands))
+        keep_options = set(homelands)
+        enemy_ids = self._enemy_homelands(player)
+        if enemy_ids:
+            enemy_adjacent: set[int] = set()
+            for cid in enemy_ids:
+                enemy_adjacent |= board.clearings_by_id[cid].neighbor_ids
+            if keep_options - enemy_adjacent:
+                keep_options -= enemy_adjacent
+            else:
+                logger.warning("No keep spot away from enemy homelands, free choice.")
+        keep_id = self._ask_int("Keep-Clearing", keep_options)
         keep = board.clearings_by_id[keep_id]
         player.tokens["keep"] -= 1
         keep.tokens.setdefault(player.faction.id, {})["keep"] = 1
         logger.debug("Keep on clearing %s", keep_id)
 
         used: set[int] = set()
-        for building in ("sawmill", "workshop", "recruiter"):
+        for building in player.faction.buildings:
             options = set(homelands) - used
             cid = self._ask_int(f"Where to build: {building}?", options)
             target = board.clearings_by_id[cid]
@@ -286,10 +337,66 @@ class Game:
 
     def _set_up_birds(self, player: Player) -> None:
         logger = logging.getLogger(GAME_SETUP).getChild(player.faction.id)
-        logger.debug("Setting up birds")
+        player.set_start_supply()
+        board = self.board_state
 
-        x = self.board_state
-        print(x.map.name)  # just for code smells
+        # Heimat: am Rand, Stufenleiter beim Abstand (2+ Lichtungen → nicht angrenzend → frei)
+        enemy_ids = self._enemy_homelands(player)
+        options = board.homelands_available(enemy_ids) & board.map.edge_clearings
+        if enemy_ids:
+            dist_by_enemy = {
+                e: board.distances_from(e) for e in enemy_ids
+            }  # NEU: einmal pro Feind
+            enemy_adjacent: set[int] = set()
+            for cid in enemy_ids:
+                enemy_adjacent |= board.clearings_by_id[cid].neighbor_ids
+            with_distance = {
+                cid
+                for cid in options
+                if all(
+                    d[cid] >= 3 for d in dist_by_enemy.values()
+                )  # nutzt Vorberechnung
+            }
+            if with_distance:
+                options = with_distance
+            elif options - enemy_adjacent:
+                options -= enemy_adjacent
+                logger.warning(
+                    "No homeland with 2+ clearings distance, pick non-adjacent."
+                )
+            else:
+                logger.warning("No non-adjacent edge clearing either, free choice.")
+        homeland_id = self._ask_int("Homeland", options)
+        self.homelands[player.faction.id] = {homeland_id}
+        logger.info("Homeland chosen: %s", homeland_id)
+
+        # Roost (belegt einen Bauplatz) + 6 Krieger
+        homeland = board.clearings_by_id[homeland_id]
+        if homeland.free_spots() < 1:
+            raise ValueError(f"Clearing {homeland_id} has no free spots.")
+        homeland.add_building(player.faction.id, "roost")
+        player.buildings["roost"] -= 1
+        homeland.add_warriors(player.faction.id, 6)
+        player.warriors -= 6
+        logger.debug("Roost placed, %d warriors left in supply", player.warriors)
+
+        # Leader wählen
+        leaders = sorted(player.faction.leaders)
+        logger.info("Available leaders: %s", leaders)
+        index = self._ask_int("Leader (1-4)", {1, 2, 3, 4})
+        player.leader = leaders[index - 1]
+        logger.info("Leader chosen: %s", player.leader)
+
+        # Viziers in die Leader-Spalten
+        player.vizier_columns = list(player.faction.leaders[player.leader]["viziers"])
+        logger.debug("Viziers tucked into %s", player.vizier_columns)
+
+        logger.info(
+            "Setup done: %d warriors, %s buildings, leader %s",
+            player.warriors,
+            player.buildings,
+            player.leader,
+        )
 
 
 if __name__ == "__main__":
