@@ -1,4 +1,6 @@
-from __future__ import annotations  # for AI assistance
+from __future__ import (
+    annotations,
+)  # Kompatibilität mit Python < 3.14 (für KI-Assistenz-Umgebungen)
 
 import enum
 import json
@@ -44,7 +46,7 @@ class Faction:
         number_of_warriors: Gesamtanzahl der Krieger.
         buildings: Art und Gesamtanzahl der Gebäude.
         tokens: Art und Gesamtanzahl der Plättchen.
-        faction_cards: Fraktionsspezifische Karten, falls vorhanden.
+        faction_cards: Karten dieser Fraktion, Schlüssel ist der Kartenname.
     """
 
     id: FactionId
@@ -60,6 +62,10 @@ class Faction:
         """Erzeugt eine Faction aus den JSON-Daten.
 
         Nur "id" ist Pflicht. Fehlende oder None-Werte werden durch Standardwerte ersetzt.
+
+        Raises:
+            ValueError: Falls ID unbekannt ist.
+            KeyError: Falls keine ID gegeben wird.
         """
         return cls(
             id=FactionId(d["id"]),
@@ -84,7 +90,11 @@ class Faction:
 
     @classmethod
     def find_by_name(cls, name: str, factions_list: list[Faction]) -> Faction:
-        """Findet eine Fraktion mithilfe ihres Namens."""
+        """Findet eine Fraktion mithilfe ihres Namens.
+
+        Raises:
+            ValueError: Falls die Fraktion nicht gefunden wird.
+        """
         faction = next((f for f in factions_list if f.is_faction_matching(name)), None)
         if faction is None:
             raise ValueError(f"Unbekannte Fraktion: {name!r}")
@@ -123,7 +133,7 @@ class Player:
     vizier_columns: list[str] = field(default_factory=list)
 
     def set_start_supply(self) -> None:
-        """Setze den Vorrat des Spielers anhand der Fraktionswerte."""
+        """Setzt den Vorrat des Spielers anhand der Fraktionswerte."""
         self.warriors = self.faction.number_of_warriors
         self.buildings = dict(self.faction.buildings)
         self.tokens = dict(self.faction.tokens)
@@ -131,11 +141,12 @@ class Player:
 
 @dataclass
 class ClearingState:
-    """Repräsentiert eine Lichtung.
+    """Zeigt den veränderlichen Zustand der Lichtung im Spiel, im Gegensatz zu ClearingInfo für die
+    statischen Kartendaten.
 
     Attributes:
         id: Numerische ID der Lichtung.
-        board:
+        board: Zustand des Spielbretts, zu dem diese Lichtung gehört.
         remaining_ruins: Anzahl der verbliebenen Ruinen.
         warriors: Anzahl der Krieger je Fraktion.
         tokens: Anzahl der Plättchen je Fraktion.
@@ -185,7 +196,7 @@ class ClearingState:
         return self.board.map.river.get(self.id, set())
 
     def add_warriors(self, faction: FactionId, amount: int) -> None:
-        """Fügt eine Anzahl von Kriegern einer Fraktion zur Lichtung hinzu"""
+        """Fügt eine Anzahl von Kriegern einer Fraktion zur Lichtung hinzu."""
         self.warriors[faction] = self.warriors.get(faction, 0) + amount
 
     def remove_warriors(self, faction: FactionId, amount: int) -> int:
@@ -199,7 +210,7 @@ class ClearingState:
         return removed
 
     def add_building(self, faction: FactionId, building: str, amount: int = 1) -> None:
-        """Fügt eine Anzahl von Gebäuden einer Fraktion und eines Typs "building" hinzu."""
+        """Fügt amount Gebäude des Typs building der Fraktion hinzu."""
         slot = self.buildings.setdefault(faction, {})
         slot[building] = slot.get(building, 0) + amount
 
@@ -212,13 +223,17 @@ class ClearingState:
         )
 
     def remove_ruin(self) -> None:
-        """Entfernt eine Ruine von der Lichtung."""
+        """Entfernt eine Ruine von der Lichtung.
+
+        Raises:
+              ValueError: Falls keine Lichtung vorhanden ist.
+        """
         if self.remaining_ruins <= 0:
             raise ValueError(f"Clearing {self.id} has no ruin left to remove.")
         self.remaining_ruins -= 1
 
-    def get_ruler(self):
-        pass
+    def get_ruler(self) -> None:
+        print(self.id)
 
 
 @dataclass
