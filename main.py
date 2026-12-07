@@ -17,20 +17,25 @@ class Deck:
         self.name = name
 
 
+class FactionId(enum.StrEnum):
+    CATS = "cats"
+    BIRDS = "birds"
+
+
 @dataclass
 class Faction:
-    id: str
+    id: FactionId
     name_deu: str = ""
     name_eng: str = ""
     number_of_warriors: int = 0
-    buildings: dict = field(default_factory=dict)
-    tokens: dict = field(default_factory=dict)
-    other_pieces: dict = field(default_factory=dict)
+    buildings: dict[str, int] = field(default_factory=dict)
+    tokens: dict[str, int] = field(default_factory=dict)
+    other_pieces: dict[str, int] = field(default_factory=dict)
 
     @classmethod
-    def from_dict(cls, d: dict) -> "Faction":
+    def from_dict(cls, d: dict) -> Faction:
         return cls(
-            id=d["id"],
+            id=FactionId(d["id"]),
             name_deu=d.get("name_deu", ""),
             name_eng=d.get("name_eng", ""),
             number_of_warriors=d.get("number_of_warriors", 0),
@@ -39,6 +44,22 @@ class Faction:
             other_pieces=d.get("other_pieces") or {},
         )
 
+    @classmethod
+    def list_from_data(cls, data: dict) -> list[Faction]:
+        return [cls.from_dict(f) for f in data["factions"]]
+
+    @classmethod
+    def all_from_file(cls, path: str = "Factions.json") -> list[Faction]:
+        with open(path) as file:
+            return cls.list_from_data(json.load(file))
+
+    @classmethod
+    def find_by_name(cls, name: str, fs: list[Faction]) -> Faction:
+        faction = next((f for f in fs if f.is_faction_matching(name)), None)
+        if faction is None:
+            raise ValueError(f"Unbekannte Fraktion: {name!r}")
+        return faction
+
     def is_faction_matching(self, name: str) -> bool:
         n = name.lower()
         return bool(n) and any(
@@ -46,24 +67,33 @@ class Faction:
         )
 
 
+@dataclass
 class Player:
-    def __init__(self, name: str, faction: Faction, seat: int) -> None:
-        self.name = name
-        self.faction = faction
-        self.seat = seat
+    name: str
+    faction: Faction
+    seat: int
+    score: int = 0
+    warriors: int = 0
+    buildings: dict[str, int] = field(default_factory=dict)
+    tokens: dict[str, int] = field(default_factory=dict)
+    other_pieces: dict[str, int] = field(default_factory=dict)
+
+    def set_start_supply(self) -> None:
+        self.warriors = self.faction.number_of_warriors
+        self.buildings = dict(self.faction.buildings)
+        self.tokens = dict(self.faction.tokens)
+        self.other_pieces = dict(self.faction.other_pieces)
 
 
 @dataclass
 class ClearingState:
     id: int
     board: BoardState
-    warriors: dict[str, int] = field(default_factory=dict)  # Fraktion -> Anzahl
-    tokens: dict[str, int] = field(default_factory=dict)
-    buildings: dict[str, int] = field(default_factory=dict)
+    warriors: dict[FactionId, int] = field(default_factory=dict)
+    tokens: dict[FactionId, dict[str, int]] = field(default_factory=dict)
+    buildings: dict[FactionId, dict[str, int]] = field(default_factory=dict)
     ruin_items: dict[str, int] = field(default_factory=dict)
-    other_pieces: dict[str, int] = field(default_factory=dict)
-
-    kind: ClassVar[Literal["clearing"]] = "clearing"
+    other_pieces: dict[FactionId, dict[str, int]] = field(default_factory=dict)
 
     @property
     def map_info(self) -> dict:
@@ -87,37 +117,43 @@ class ClearingState:
 
     @property
     def river_neighbor_ids(self) -> set[int]:
-        return self.board.map.river[self.id]#
+        return self.board.map.river.get(self.id, set())
 
-    def add_warriors(self, faction: str, amount: int) -> None:
+    def add_warriors(self, faction: FactionId, amount: int) -> None:
         self.warriors[faction] = self.warriors.get(faction, 0) + amount
 
-    def remove_warriors(self, faction: str, amount: int) -> None:
+    def remove_warriors(self, faction: FactionId, amount: int) -> int:
         current = self.warriors.get(faction, 0)
-        if amount > current:
-            self.warriors[faction] = 0
-        self.warriors[faction] = current - amount
+        removed = min(current, amount)
+        self.warriors[faction] = current - removed
+        return removed
+
+    def add_building(self, faction: FactionId, building: str, amount: int = 1) -> None:
+        slot = self.buildings.setdefault(faction, {})
+        slot[building] = slot.get(building, 0) + amount
+
+    def free_spots(self) -> int:
+        return self.spots - sum(sum(b.values()) for b in self.buildings.values())
+
 
 @dataclass
 class ForestState:
     id: str
     board: BoardState
-    warriors: dict[str, int] = field(default_factory=dict)
-
-    kind: ClassVar[Literal["forest"]] = "forest"
+    warriors: dict[FactionId, int] = field(default_factory=dict)
 
     @property
     def adjacent_clearing_ids(self) -> set[int]:
         return self.board.map.forest_links[self.id]
 
-    def add_warriors(self, faction: str, amount: int) -> None:
+    def add_warriors(self, faction: FactionId, amount: int) -> None:
         self.warriors[faction] = self.warriors.get(faction, 0) + amount
 
-    def remove_warriors(self, faction: str, amount: int) -> None:
+    def remove_warriors(self, faction: FactionId, amount: int) -> int:
         current = self.warriors.get(faction, 0)
-        if amount > current:
-            self.warriors[faction] = 0
-        self.warriors[faction] = current - amount
+        removed = min(current, amount)
+        self.warriors[faction] = current - removed
+        return removed
 
 
 class BoardState:
@@ -147,13 +183,11 @@ class Game:
         self.players = sorted(players, key=lambda p: p.seat)
         self.chosen_map = chosen_map
         self.chosen_deck = chosen_deck
-        self.chosen_map = chosen_map
-        self.chosen_deck = chosen_deck
         self.use_hirelings = use_hirelings
         self.use_landmarks = use_landmarks
         self.use_bots = use_bots
 
-        self.boardstate = BoardState(chosen_map)
+        self.board_state = BoardState(chosen_map)
 
     def set_up(self) -> None:
         for player in self.players:
@@ -184,3 +218,12 @@ deck = Deck("Base")  # User input
 g = Game([p1, p2], m, deck)
 g.set_up()
 print(g.boardstate.clearings_by_id[1].river_neighbor_ids)
+if __name__ == "__main__":
+    configure_logging(logging.DEBUG)
+    factions = Faction.all_from_file()
+    f1 = Faction.find_by_name("Cats", factions)  # User input
+    f2 = Faction.find_by_name("Birds", factions)  # User input
+    p1 = Player("Marco", f1, 1)  # User input
+    p2 = Player("Mareike", f2, 2)  # User input
+    g = Game([p1, p2], MAPS["autumn"], Deck("Base"))
+    g.set_up()
