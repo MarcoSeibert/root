@@ -1,1 +1,1 @@
-GAME_SETUP = "game.setup"
+GAME_SETUP = "game.setup"  # Name des Setup-Loggers

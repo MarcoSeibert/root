@@ -15,6 +15,7 @@ from Maps import MAPS, ClearingInfo, Map
 
 
 def configure_logging(level: int = logging.INFO) -> None:
+    """Konfiguriert den Logger."""
     logging.basicConfig(
         level=level,
         format="%(asctime)s | %(levelname)-8s | %(name)s: %(message)s",
@@ -24,6 +25,8 @@ def configure_logging(level: int = logging.INFO) -> None:
 
 
 class Deck:
+    """Repräsentiert ein Satz von Karten."""
+
     def __init__(self, name: str) -> None:
         self.name = name
 
@@ -200,7 +203,7 @@ class ClearingState:
         self.warriors[faction] = self.warriors.get(faction, 0) + amount
 
     def remove_warriors(self, faction: FactionId, amount: int) -> int:
-        """Entfernt Krieger einer Fraktion von der Lichtung
+        """Entfernt Krieger einer Fraktion von der Lichtung.
 
         Returns:
             Anzahl der tatsächlich entfernten Krieger (höchstens `amount`)."""
@@ -226,7 +229,7 @@ class ClearingState:
         """Entfernt eine Ruine von der Lichtung.
 
         Raises:
-              ValueError: Falls keine Lichtung vorhanden ist.
+            ValueError: Falls keine Ruine vorhanden ist.
         """
         if self.remaining_ruins <= 0:
             raise ValueError(f"Clearing {self.id} has no ruin left to remove.")
@@ -238,18 +241,32 @@ class ClearingState:
 
 @dataclass
 class ForestState:
+    """Repräsentiert den veränderlichen Zustand eines Waldes.
+
+    Attributes:
+        id: ID des Waldes.
+        board: Zustand des Spielbretts, zu dem diese Lichtung gehört.
+        warriors: Anzahl der Krieger je Fraktion.
+    """
+
     id: str
     board: BoardState
     warriors: dict[FactionId, int] = field(default_factory=dict)
 
     @property
     def adjacent_clearing_ids(self) -> set[int]:
+        """IDs aller angrenzended Lichtungen."""
         return self.board.map.forest_links[self.id]
 
     def add_warriors(self, faction: FactionId, amount: int) -> None:
+        """Fügt eine Anzahl von Kriegern einer Fraktion zum Wald hinzu."""
         self.warriors[faction] = self.warriors.get(faction, 0) + amount
 
     def remove_warriors(self, faction: FactionId, amount: int) -> int:
+        """Entfernt Krieger einer Fraktion aus dem Wald.
+
+        Returns:
+            Anzahl der tatsächlich entfernten Krieger (höchstens `amount`)."""
         current = self.warriors.get(faction, 0)
         removed = min(current, amount)
         self.warriors[faction] = current - removed
@@ -257,7 +274,15 @@ class ForestState:
 
 
 class BoardState:
+    """Repräsentiert den veränderlichen Zustand des Spielbretts."""
+
     def __init__(self, root_map: Map) -> None:
+        """Erzeugt ein Spielbrett mit leerem Anfangszustand für die gegebene Karte.
+
+        Für jede Lichtung und jeden Wald der Karte wird ein eigenes Zustandsobjekt angelegt.
+        Die Ruinen der Lichtungen werden mit den Werten der Karte initialisiert, alle übrigen
+        Bestände (Krieger, Plättchen, Gebäude) sind zunächst leer.
+        """
         self.map = root_map
         self.clearings = [
             ClearingState(id=cid, board=self, remaining_ruins=info.ruins)
@@ -271,6 +296,11 @@ class BoardState:
         self.forests_by_id = {f.id: f for f in self.forests}
 
     def distances_from(self, start: int) -> dict[int, int]:
+        """Berechnet die Entfernung von einer Lichtung zu allen erreichbaren Lichtungen.
+
+        Die Entfernung ist die Mindestanzahl an Schritten über die Wege der Karte (Breitensuche).
+        Flussverbindungen werden nicht berücksichtigt.
+        """
         dist = {start: 0}
         queue = deque([start])
         while queue:
@@ -282,11 +312,31 @@ class BoardState:
         return dist
 
     def homelands_available(self, enemy_homelands: set[int]) -> set[int]:
+        """Findet die IDs der möglichen Heimatländer."""
         available = set(self.clearings_by_id) - enemy_homelands
         return {cid for cid in available if self.clearings_by_id[cid].free_spots() >= 1}
 
 
 class Game:
+    """Steuert Aufbau und Ablauf einer Partie.
+
+    Hält die Spieler, die gewählte Karte und das Deck sowie den Spielbrett-Zustand.
+    Eingaben der Spieler laufen über `ask`, sodass sich die Abfrage in Tests durch eine eigene
+    Funktion ersetzen lässt.
+
+    Attributes:
+        logger: Logger der Klasse.
+        players: Alle Spieler, sortiert nach Sitzplatz.
+        chosen_map: Gewählte Karte.
+        chosen_deck: Gewählter Kartensatz.
+        use_hirelings: Ob Heuerlinge verwendet werden.
+        use_landmarks: Ob Wahrzeichen verwendet werden.
+        use_bots: Ob Bots verwendet werden.
+        ask: Funktion zur Abfrage von Eingaben (Standard: `input`).
+        board_state: Veränderlicher Zustand des Spielbretts.
+        homelands: Heimat-Lichtungen (IDs) je Fraktion; wird beim Aufbau gefüllt.
+    """
+
     logger = logging.getLogger("game")
 
     def __init__(
@@ -299,6 +349,20 @@ class Game:
         use_bots: bool = False,
         ask: Callable[[str], str] = input,
     ) -> None:
+        """Erzeugt eine Partie mit leerem Spielbrett.
+
+        Die Spieler werden nach Sitzplatz sortiert. Der eigentliche Aufbau der Fraktionen erfolgt
+        erst in `set_up`.
+
+        Args:
+            players: Teilnehmende Spieler.
+            chosen_map: Gewählte Karte.
+            chosen_deck: Gewählter Kartensatz.
+            use_hirelings: Heuerlinge verwenden.
+            use_landmarks: Wahrzeichen verwenden.
+            use_bots: Bots verwenden.
+            ask: Funktion, die einen Prompt entgegennimmt und die Eingabe als String zurückgibt.
+        """
         self.players = sorted(players, key=lambda p: p.seat)
         self.chosen_map = chosen_map
         self.chosen_deck = chosen_deck
@@ -311,6 +375,11 @@ class Game:
         self.homelands: dict[FactionId, set[int]] = {}
 
     def set_up(self) -> None:
+        """Führt den Aufbau für alle Spieler in Sitzplatz-Reihenfolge durch.
+
+        Raises:
+            KeyError: Wenn für die Fraktion eines Spielers kein Aufbau implementiert ist.
+        """
         setup_logger = logging.getLogger(GAME_SETUP)
         set_ups: dict[FactionId, Callable[[Player], None]] = {
             FactionId.CATS: self._set_up_cats,
@@ -323,6 +392,18 @@ class Game:
             set_ups[player.faction.id](player)
 
     def _ask_int(self, prompt: str, valid: set[int]) -> int:
+        """Fragt so lange nach einer Zahl, bis eine gültige eingegeben wurde.
+
+        Args:
+            prompt: Angezeigte Frage.
+            valid: Menge der erlaubten Werte.
+
+        Returns:
+            Die eingegebene, gültige Zahl.
+
+        Raises:
+            ValueError: Wenn `valid` leer ist.
+        """
         if not valid:
             raise ValueError(f"No valid options for {prompt!r}")
         while True:
@@ -337,6 +418,16 @@ class Game:
             print(f"{value} is not valid.")
 
     def _is_connected_trio(self, ids: list[int]) -> bool:
+        """Prüft, ob jede der Lichtungen an mindestens eine andere angrenzt.
+
+        Bei drei Lichtungen bedeutet das, dass sie zusammenhängend sind.
+
+        Args:
+            ids: IDs der zu prüfenden Lichtungen.
+
+        Returns:
+            True, wenn jede Lichtung mindestens einen Nachbarn in `ids` hat.
+        """
         by_id = self.board_state.clearings_by_id
         for cid in ids:
             others = set(ids) - {cid}
@@ -345,6 +436,17 @@ class Game:
         return True
 
     def _ask_homelands(self, player: Player) -> list[int]:
+        """Lässt den Spieler drei zusammenhängende Heimat-Lichtungen wählen.
+
+        Bereits gewählte und von anderen Fraktionen belegte Lichtungen stehen nicht zur Auswahl.
+        Bei ungültiger Kombination wird neu gefragt.
+
+        Args:
+            player: Spieler, der wählt.
+
+        Returns:
+            IDs der drei gewählten Lichtungen.
+        """
         available = self.board_state.homelands_available(self._enemy_homelands(player))
         while True:
             chosen: list[int] = []
@@ -357,6 +459,14 @@ class Game:
             print("Invalid: each homeland must be adjacent to one other.")
 
     def _enemy_homelands(self, player: Player) -> set[int]:
+        """Sammelt die Heimat-Lichtungen aller anderen Fraktionen.
+
+        Args:
+            player: Spieler, dessen eigene Fraktion ausgenommen wird.
+
+        Returns:
+            IDs aller gegnerischen Heimat-Lichtungen (bisher festgelegte).
+        """
         enemy: set[int] = set()
         for fid, ids in self.homelands.items():
             if fid != player.faction.id:
@@ -364,6 +474,21 @@ class Game:
         return enemy
 
     def _set_up_cats(self, player: Player) -> None:
+        """Baut die Katzen auf.
+
+        Ablauf:
+            1. Start-Vorrat setzen und drei Heimat-Lichtungen wählen.
+            2. Krieger verteilen: 2 je Heimat-Lichtung, 1 auf jede andere.
+            3. Festung auf einer Heimat-Lichtung platzieren, bevorzugt nicht angrenzend an
+               gegnerische Heimaten.
+            4. Je ein Gebäude pro Gebäudetyp auf verschiedenen Heimat-Lichtungen bauen.
+
+        Args:
+            player: Spieler der Katzen-Fraktion.
+
+        Raises:
+            ValueError: Wenn auf einer Lichtung kein Bauplatz frei ist.
+        """
         logger = logging.getLogger(GAME_SETUP).getChild(player.faction.id)
         logger.debug("Setting up cats")
         player.set_start_supply()
@@ -415,6 +540,21 @@ class Game:
         )
 
     def _set_up_birds(self, player: Player) -> None:
+        """Baut die Vögel auf.
+
+        Ablauf:
+            1. Start-Vorrat setzen und Heimat-Lichtung am Kartenrand wählen. Bevorzugt mit
+               Mindestabstand 3 zu allen gegnerischen Heimaten, sonst zumindest nicht angrenzend,
+               sonst freie Wahl.
+            2. Dort ein Nest und 6 Krieger platzieren.
+            3. Anführer wählen und dessen Wesire in die Spalten legen.
+
+        Args:
+            player: Spieler der Vogel-Fraktion.
+
+        Raises:
+            ValueError: Wenn auf der Heimat-Lichtung kein Bauplatz frei ist.
+        """
         logger = logging.getLogger(GAME_SETUP).getChild(player.faction.id)
         player.set_start_supply()
         board = self.board_state
