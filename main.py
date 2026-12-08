@@ -8,15 +8,18 @@ import sys
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
-from Constants import (
+from constants import (
     FactionId,
     GAME_SETUP,
     HOMELAND_NEEDS_BUILDING_SPOT,
     TIE_BREAK_FACTION,
     AUTOMATIC_RULER,
+    FACTIONS_FILE,
+    CAT_HOMELAND_COUNT,
 )
-from Maps import MAPS, ClearingInfo, Map
+from maps import MAPS, ClearingInfo, Map
 
 
 def configure_logging(level: int = logging.INFO) -> None:
@@ -84,7 +87,7 @@ class Faction:
         return [cls.from_dict(f) for f in data["factions"]]
 
     @classmethod
-    def all_from_file(cls, path: str = "Factions.json") -> list[Faction]:
+    def all_from_file(cls, path: str | Path = FACTIONS_FILE) -> list[Faction]:
         """Liest eine JSON-Datei ein und gibt alle darin definierten Fraktionen zurück."""
         with open(path, encoding="utf-8") as file:
             return cls.list_from_data(json.load(file))
@@ -440,53 +443,54 @@ class Game:
                 return value
             print(f"{value} ist nicht gültig.")
 
-    def _is_connected_trio(self, ids: list[int]) -> bool:
-        """Prüft, ob jede der Lichtungen an mindestens eine andere angrenzt.
+    def _homeland_candidates(self, chosen: list[int], available: set[int]) -> set[int]:
+        """Findet die Lichtungen, die als nächste Heimatlichtung der Katzen infrage kommen.
 
-        Bei drei Lichtungen bedeutet das, dass sie zusammenhängend sind.
-
-        Args:
-            ids: IDs der zu prüfenden Lichtungen.
-
-        Returns:
-            True, wenn jede Lichtung mindestens einen Nachbarn in `ids` hat.
+        Die erste Heimatlichtung ist frei wählbar, jede weitere muss an eine bereits gewählte
+        angrenzen.
         """
-        by_id = self.board_state.clearings_by_id
-        for cid in ids:
-            others = set(ids) - {cid}
-            if not by_id[cid].neighbor_ids & others:
-                return False
-        return True
+        options = available - set(chosen)
+        if chosen:
+            adjacent: set[int] = set()
+            for cid in chosen:
+                adjacent |= self.board_state.clearings_by_id[cid].neighbor_ids
+            options &= adjacent
+        return options
+
+    def _can_complete_homelands(self, chosen: list[int], available: set[int]) -> bool:
+        """Prüft, ob sich `chosen` zu allen Heimatlichtungen der Katzen ergänzen lässt."""
+        if len(chosen) == CAT_HOMELAND_COUNT:
+            return True
+        return any(
+            self._can_complete_homelands(chosen + [cid], available)
+            for cid in self._homeland_candidates(chosen, available)
+        )
 
     def _ask_cat_homelands(self, player: Player) -> list[int]:
         """Lässt den Spieler drei zusammenhängende Heimatlichtungen wählen.
 
-        Bereits gewählte und von anderen Fraktionen belegte Lichtungen stehen nicht zur Auswahl.
-        Bei ungültiger Kombination wird neu gefragt.
+        Angeboten werden nur Lichtungen, mit denen sich die Auswahl noch vollenden lässt,
+        sodass es keine Sackgassen gibt.
 
-        Args:
-            player: Spieler, der wählt.
-
-        Returns:
-            IDs der drei gewählten Lichtungen.
+        Raises:
+            ValueError: Wenn sich keine drei zusammenhängenden Heimatlichtungen finden lassen.
         """
         available = self.board_state.homelands_available(
             self._enemy_homelands(player), player.faction.id
         )
-        while True:
-            chosen: list[int] = []
-            for i in (1, 2, 3):
-                options = available - set(chosen)
-                if chosen:
-                    adjacent: set[int] = set()
-                    for cid in chosen:
-                        adjacent |= self.board_state.clearings_by_id[cid].neighbor_ids
-                    options &= adjacent
-                cid = self._ask_int(f"Heimatlichtung {i}", options)
-                chosen.append(cid)
-            if self._is_connected_trio(chosen):
-                return chosen
-            print("Ungültig: jede Heimatlichtung muss an eine andere grenzen.")
+        chosen: list[int] = []
+        for i in range(1, CAT_HOMELAND_COUNT + 1):
+            options = {
+                cid
+                for cid in self._homeland_candidates(chosen, available)
+                if self._can_complete_homelands(chosen + [cid], available)
+            }
+            if not options:
+                raise ValueError(
+                    f"Keine {CAT_HOMELAND_COUNT} zusammenhängenden Heimatlichtungen verfügbar."
+                )
+            chosen.append(self._ask_int(f"Heimatlichtung {i}", options))
+        return chosen
 
     def _enemy_homelands(self, player: Player) -> set[int]:
         """Sammelt die Heimatlichtungen aller anderen Fraktionen.
@@ -611,7 +615,7 @@ class Game:
             elif options - enemy_adjacent:
                 options -= enemy_adjacent
                 logger.warning(
-                    "Keine Heimatlichtung mit Abstand 2+ möglich. Auswahl aus nicht-angrenzend."
+                    "Keine Heimatlichtung mit Abstand 3 möglich. Auswahl aus nicht-angrenzend."
                 )
             else:
                 logger.warning("Keine nicht-angrenze Heimatlichtung möglich. Freie Platzwahl")
@@ -632,7 +636,7 @@ class Game:
         # Wähle Anführer
         leaders = list(player.faction.faction_cards)
         logger.debug("Verfügbare Anführer: %s", leaders)
-        index = self._ask_int("Anführer (1-4)", {1, 2, 3, 4})
+        index = self._ask_int("Anführer", set(range(1, len(leaders) + 1)))
         player.leader = leaders[index - 1]
         logger.debug("Anführer gewählt: %s", player.leader)
 

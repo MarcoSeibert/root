@@ -10,12 +10,14 @@ class FakeAsk:
 
     def __init__(self, answers: list[str]) -> None:
         self.it = iter(answers)
+        self.prompts: list[str] = []
 
     def __call__(self, prompt: str = "") -> str:
+        self.prompts.append(prompt)
         return next(self.it)
 
 
-BIRDS_AFTER_CATS = ["8", "1"]  # Eyrie-Heimat 8 (erfüllt 2+ Abstand), Leader builder
+BIRDS_AFTER_CATS = ["8", "1"]  # Eyrie-Heimat 8 (erfüllt 3 Mindestabstand), Leader builder
 
 
 def make_game(answers: list[str], cats_seat: int = 1, birds_seat: int = 2):
@@ -96,11 +98,51 @@ def test_ask_int_empty_options_raises():
         pass
 
 
-def test_homelands_must_be_connected():
-    # 1. Runde: ungültiges Trio [1, 4, 8], 2. Runde: gültiges [1, 5, 10]
-    answers = ["1", "4", "8"] + ["1", "5", "10"] + ["1", "5", "10", "1"] + BIRDS_AFTER_CATS
-    game, cats, _ = make_game(answers)
-    assert cats.warriors == 10
+def test_homeland_options_limited_to_neighbors():
+    ask = FakeAsk(["1", "4", "8", "1", "5", "10"])
+    game = make_empty_game([])
+    game.ask = ask
+    cats = game.players[0]
+    assert game._ask_cat_homelands(cats) == [1, 5, 10]
+
+    prompts = ask.prompts
+    # Lichtung 1: alle Lichtungen mit freiem Bauplatz
+    assert prompts[0].endswith(f"{list(range(1, 13))}: ")
+    # Lichtung 2: nur Nachbarn von 1; "4", "8" und "1" werden abgelehnt
+    assert prompts[1].endswith("[5, 9, 10]: ")
+    assert len(prompts) == 6
+    # Lichtung 3: Nachbarn von 1 oder 5, ohne bereits gewählte
+    assert prompts[-1].endswith("[2, 9, 10]: ")
+
+
+def fill_clearing(game, cid: int) -> None:
+    """Belegt alle freien Bauplätze einer Lichtung."""
+    clearing = game.board_state.clearings_by_id[cid]
+    while clearing.free_spots() > 0:
+        clearing.add_building(main.FactionId.LIZARDS, "Mausgarten")
+
+
+def test_homeland_options_exclude_dead_ends():
+    # 3, 4 und 12 sind voll. Wer mit 8 oder 7 beginnt, fände keine dritte Lichtung mehr.
+    ask = FakeAsk(["1", "5", "10"])
+    game = make_empty_game([])
+    game.ask = ask
+    for cid in (3, 4, 12):
+        fill_clearing(game, cid)
+
+    assert game._ask_cat_homelands(game.players[0]) == [1, 5, 10]
+    assert ask.prompts[0].endswith("[1, 2, 5, 6, 9, 10, 11]: ")
+
+
+def test_no_possible_homelands_raises():
+    game = make_empty_game([])
+    for cid in game.board_state.clearings_by_id:
+        fill_clearing(game, cid)
+    try:
+        game._ask_cat_homelands(game.players[0])
+        raise AssertionError("ValueError fehlt")
+    except ValueError:
+        pass
 
 
 def test_ruins_block_building_slots():
@@ -192,7 +234,7 @@ def test_lizard_garden_beats_more_pieces():
     game = make_empty_game([])
     clearing = clearing_nr(game)
     clearing.add_warriors(main.FactionId.CATS, 10)
-    clearing.add_building(main.FactionId.LIZARDS, "Maus Garten")
+    clearing.add_building(main.FactionId.LIZARDS, "Mausgarten")
     assert clearing.get_ruler() == main.FactionId.LIZARDS
 
 
@@ -200,5 +242,5 @@ def test_lizard_garden_beats_bird_tie_break():
     game = make_empty_game([])
     clearing = clearing_nr(game)
     clearing.add_warriors(main.FactionId.BIRDS, 10)
-    clearing.add_building(main.FactionId.LIZARDS, "Maus Garten")
+    clearing.add_building(main.FactionId.LIZARDS, "Mausgarten")
     assert clearing.get_ruler() == main.FactionId.LIZARDS

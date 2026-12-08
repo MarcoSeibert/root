@@ -19,7 +19,7 @@
         "Handwerker":     {"Wesir": ["Rekrutieren", "Bewegen"]},
         "Charismatiker": {"Wesir": ["Rekrutieren", "Kämpfen"]},
         "Feldherr":   {"Wesir": ["Bewegen", "Kämpfen"]},
-        "Despot":      {"Wesir": ["Rekrutieren", "Bauen"]}
+        "Despot":      {"Wesir": ["Bewegen", "Bauen"]}
       }
     },
     {
