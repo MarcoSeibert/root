@@ -9,7 +9,7 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from Constants import FactionId, GAME_SETUP, HOMELAND_NEEDS_BUILDING_SPOT
+from Constants import FactionId, GAME_SETUP, HOMELAND_NEEDS_BUILDING_SPOT, TIE_BREAK_FACTIONS
 from Maps import MAPS, ClearingInfo, Map
 
 
@@ -225,21 +225,23 @@ class ClearingState:
             raise ValueError(f"Es gibt keine Ruine auf Lichtung {self.id}.")
         self.remaining_ruins -= 1
 
-    def get_ruler(self, tie_wins: set[FactionId]) -> None | FactionId:
-        """Finde den Herrscher dieser Lichtung durch Krieger und Gebäude."""
-        strength = {}
-        for faction in self.warriors:
-            strength[faction] = strength.get(faction, 0) + self.warriors[faction]
-        for faction in self.buildings:
-            for building_type in self.buildings[faction]:
-                strength[faction] = (
-                    strength.get(faction, 0) + self.buildings[faction][building_type]
-                )
+    def get_ruler(self) -> None | FactionId:
+        """Findet den Herrscher der Lichtung.
+
+        Es zählen Krieger und Gebäude. Bei Gleichstand herrscht die Fraktion aus TIE_BREAK_FACTIONS.
+        """
+        strength: dict[FactionId, int] = dict(self.warriors)
+        for faction, buildings in self.buildings.items():
+            strength[faction] = strength.get(faction, 0) + sum(buildings.values())
+
+        strength = {fid: n for fid, n in strength.items() if n > 0}
+        if not strength:
+            return None
         best = max(strength.values())
         leaders = {fid for fid, n in strength.items() if n == best}
         if len(leaders) == 1:
-            return leaders.pop()
-        leaders &= tie_wins
+            return next(iter(leaders))
+        leaders &= TIE_BREAK_FACTIONS
         return leaders.pop() if len(leaders) == 1 else None
 
 
@@ -319,15 +321,6 @@ class BoardState:
         if faction not in HOMELAND_NEEDS_BUILDING_SPOT:
             return available
         return {cid for cid in available if self.clearings_by_id[cid].free_spots() >= 1}
-
-    @staticmethod
-    def get_ruler_of_clearing(clearing: ClearingState) -> FactionId | None:
-        """Finde den Herrscher einer Lichtung.
-
-        Berücksichtige den Tie-Breaker.
-        """
-        tie_wins = {FactionId.BIRDS}
-        return clearing.get_ruler(tie_wins)
 
 
 class Game:
@@ -650,3 +643,6 @@ if __name__ == "__main__":
     p2 = Player("Mareike", f2, 2)  # User input
     g = Game([p1, p2], MAPS["autumn"], Deck("Base"))
     g.set_up()
+    for clearing in g.board_state.clearings:
+        ruler = clearing.get_ruler()
+        print(clearing.id, ruler)
