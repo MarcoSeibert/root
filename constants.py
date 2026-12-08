@@ -1,10 +1,15 @@
 import enum
 from pathlib import Path
 
+# ---------------------------------------------------------------------------
+# Dateien
+# ---------------------------------------------------------------------------
+
 FACTIONS_FILE = Path(__file__).with_name("Factions.json")
 
-# Name des Setup-Loggers
-GAME_SETUP = "game.setup"
+# ---------------------------------------------------------------------------
+# Fraktionen
+# ---------------------------------------------------------------------------
 
 
 class FactionId(enum.StrEnum):
@@ -15,14 +20,28 @@ class FactionId(enum.StrEnum):
     LIZARDS = "lizards"
 
 
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+
+# Name des Setup-Loggers
+GAME_SETUP = "game.setup"
+
+# ---------------------------------------------------------------------------
+# Spielkonstanten
+# ---------------------------------------------------------------------------
+
 # Anzahl der Heimatlichtungen der Katzen
 CAT_HOMELAND_COUNT = 3
 
 # Fraktionen, deren Aufbau ein Gebäude auf der Heimatlichtung platziert
 HOMELAND_NEEDS_BUILDING_SPOT: frozenset[FactionId] = frozenset({FactionId.CATS, FactionId.BIRDS})
 
-# Herrschaftssonderfälle
-# Herrschen immer
+# ---------------------------------------------------------------------------
+# Herrschaftsregeln
+# ---------------------------------------------------------------------------
+
+# Herrscht immer
 AUTOMATIC_RULER = FactionId.LIZARDS
-# Herrschen bei Gleichstand
+# Herrscht bei Gleichstand
 TIE_BREAK_FACTION = FactionId.BIRDS
