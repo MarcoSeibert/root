@@ -4,7 +4,10 @@ import pytest
 
 import main
 from constants import FactionId
+from factions.alliance import Alliance
+from factions.birds import Birds
 from factions.cats import Cats
+from factions.vagabond import Vagabond
 from game import Game
 from maps import MAPS
 from model import Deck, Faction, Player
@@ -52,10 +55,39 @@ def make_empty_game(answers: list[str]):
     return Game([cats, birds], MAPS["autumn"], Deck("Base"), ask=FakeAsk(answers), say=silent)
 
 
+def make_solo_game(answers: list[str], faction_name: str):
+    factions = Faction.all_from_file()
+    player = Player("Solo", Faction.find_by_name(faction_name, factions), 1)
+    game = Game([player], MAPS["autumn"], Deck("Base"), ask=FakeAsk(answers), say=silent)
+    game.set_up()
+    return game, player
+
+
 def cats_logic(game) -> Cats:
     """Echte Cats-Logik des Spiels; der isinstance-Check engt den Typ für die IDE ein."""
     logic = game.faction_logic[FactionId.CATS]
     assert isinstance(logic, Cats)
+    return logic
+
+
+def birds_logic(game) -> Birds:
+    """Echte Birds-Logik des Spiels; der isinstance-Check engt den Typ für die IDE ein."""
+    logic = game.faction_logic[FactionId.BIRDS]
+    assert isinstance(logic, Birds)
+    return logic
+
+
+def alliance_logic(game) -> Alliance:
+    """Echte Alliance-Logik des Spiels; der isinstance-Check engt den Typ für die IDE ein."""
+    logic = game.faction_logic[FactionId.ALLIANCE]
+    assert isinstance(logic, Alliance)
+    return logic
+
+
+def vagabond_logic(game) -> Vagabond:
+    """Echte Vagabond-Logik des Spiels; der isinstance-Check engt den Typ für die IDE ein."""
+    logic = game.faction_logic[FactionId.VAGABOND]
+    assert isinstance(logic, Vagabond)
     return logic
 
 
@@ -85,10 +117,11 @@ def test_cats_setup_board():
 
 def test_birds_setup_after_cats():
     game, _, birds = make_game(["1", "5", "10", "1", "5", "10", "1", "8", "1"])
+    logic = birds_logic(game)
     assert birds.warriors == 14
     assert birds.buildings == {"Nest": 6}
-    assert birds.leader == "Handwerker"
-    assert birds.vizier_columns == ["Rekrutieren", "Bewegen"]
+    assert logic.leader == "Handwerker"
+    assert logic.vizier_columns == ["Rekrutieren", "Bewegen"]
     by_id = game.board_state.clearings_by_id
     assert by_id[8].warriors[FactionId.BIRDS] == 6
     assert by_id[8].buildings[FactionId.BIRDS] == {"Nest": 1}
@@ -97,14 +130,44 @@ def test_birds_setup_after_cats():
 
 
 def test_birds_setup_before_cats_rejects_overlap():
-    game, _, birds = make_game(
+    game, _, _ = make_game(
         ["8", "2", "8", "1", "5", "10", "1", "5", "10", "1"],
         cats_seat=2,
         birds_seat=1,
     )
     assert game.homelands[FactionId.BIRDS] == {8}
     assert game.homelands[FactionId.CATS] == {1, 5, 10}
-    assert birds.leader == "Charismatiker"
+    assert birds_logic(game).leader == "Charismatiker"
+
+
+def test_alliance_setup_places_nothing():
+    # Leere Antwortliste: Würde die Allianz etwas fragen, schlüge FakeAsk fehl.
+    game, alliance = make_solo_game([], "Alliance")
+    assert alliance.warriors == 10
+    assert alliance.buildings == {"Fuchsstützpunkt": 1, "Hasenstützpunkt": 1, "Mausstützpunkt": 1}
+    assert alliance.tokens == {"Sympathie": 10}
+    for clearing in game.board_state.clearings:
+        assert not clearing.warriors
+        assert not clearing.buildings
+        assert not clearing.tokens
+    assert game.homelands == {}
+
+
+def test_vagabond_setup_places_pawn_in_forest():
+    game, vagabond = make_solo_game(["2", "3"], "Vagabund")
+    logic = vagabond_logic(game)
+    assert logic.character == "Arbiter"
+    assert logic.items == ["Stiefel", "Fackel", "Schwert", "Schwert"]
+    assert vagabond.warriors == 0
+    assert vagabond.buildings == {}
+    assert vagabond.tokens == {}
+    by_id = game.board_state.forests_by_id
+    assert by_id["C"].pawns == {FactionId.VAGABOND}
+    assert by_id["C"].warriors == {}
+    assert all(not f.warriors for f in game.board_state.forests)
+    for clearing in game.board_state.clearings:
+        assert not clearing.warriors
+    assert game.homelands == {}
 
 
 def test_fake_ask_raises_when_answers_run_out():
@@ -446,3 +509,32 @@ def test_add_fails_when_supply_too_small():
         clearing.add_token(FactionId.CATS, "Festung", 2)
     assert clearing.warriors == {}  # nichts wurde platziert
     assert cats.warriors == 2  # Vorrat unverändert
+
+
+def test_forest_pawns_are_not_warriors():
+    game = make_empty_game([])
+    forest = game.board_state.forests_by_id["A"]
+    forest.place_pawn(FactionId.VAGABOND)
+    assert forest.pawns == {FactionId.VAGABOND}
+    assert forest.warriors == {}
+
+
+def test_remove_absent_pawn_raises():
+    game = make_empty_game([])
+    forest = game.board_state.forests_by_id["A"]
+    with pytest.raises(KeyError):
+        forest.remove_pawn(FactionId.VAGABOND)
+
+
+def test_clearing_pawn_does_not_rule():
+    game = make_empty_game([])
+    clearing = game.board_state.clearings_by_id[2]
+    clearing.place_pawn(FactionId.VAGABOND)
+    assert clearing.get_ruler() is None
+
+
+def test_clearing_pawn_does_not_block_building_spots():
+    game = make_empty_game([])
+    clearing = game.board_state.clearings_by_id[2]
+    clearing.place_pawn(FactionId.VAGABOND)
+    assert clearing.free_spots() == 2

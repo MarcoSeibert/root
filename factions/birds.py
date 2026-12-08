@@ -8,13 +8,25 @@ from typing import TYPE_CHECKING
 from constants import GAME_SETUP
 
 from factions.base import FactionLogic
+from model import Player
 
 if TYPE_CHECKING:
     from game import Game
 
 
 class Birds(FactionLogic):
-    """Spiellogik der Baumkronen-Dynastie."""
+    """Spiellogik der Baumkronen-Dynastie.
+
+    Attributes:
+        leader: Name des gewählten Anführers (leer, bis er im Set-up gewählt wird).
+        vizier_columns: Aktuelle Erlass-Spalten mit den Wesiren des Anführers.
+    """
+
+    def __init__(self, player: Player) -> None:
+        """Erzeugt die Vogel-Logik mit noch ungewähltem Anführer und leerem Erlass."""
+        self.leader = ""
+        self.vizier_columns: list[str] = []
+        super().__init__(player)
 
     def set_up(self, game: Game) -> None:
         """Baut die Vögel auf.
@@ -70,16 +82,16 @@ class Birds(FactionLogic):
         leaders = list(player.faction.faction_cards)
         logger.debug("Verfügbare Anführer: %s", leaders)
         index = game.ask_int("Anführer", set(range(1, len(leaders) + 1)))
-        player.leader = leaders[index - 1]
-        logger.debug("Anführer gewählt: %s", player.leader)
+        self.leader = leaders[index - 1]
+        logger.debug("Anführer gewählt: %s", self.leader)
 
         # Wesire in die Leader-Spalten
-        player.vizier_columns = list(player.faction.faction_cards[player.leader]["Wesir"])
-        logger.debug("Wesire in Spalten: %s", player.vizier_columns)
+        self.vizier_columns = list(player.faction.faction_cards[self.leader]["Wesir"])
+        logger.debug("Wesire in Spalten: %s", self.vizier_columns)
 
         logger.debug(
             "Set-up fertig: %d Krieger, %s Gebäude im Vorrat. %s Anführer aktiv.",
             player.warriors,
             player.buildings,
-            player.leader,
+            self.leader,
         )

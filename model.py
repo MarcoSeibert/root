@@ -141,8 +141,6 @@ class Player:
     warriors: int = 0
     buildings: dict[str, int] = field(default_factory=dict)
     tokens: dict[str, int] = field(default_factory=dict)
-    leader: str = ""
-    vizier_columns: list[str] = field(default_factory=list)
 
     def set_start_supply(self) -> None:
         """Setzt den Vorrat des Spielers anhand der Fraktionswerte."""
@@ -202,6 +200,7 @@ class ClearingState:
         tokens: Anzahl der Plättchen je Fraktion.
         buildings: Anzahl der Gebäude je Fraktion.
         ruin_items: Gegenstände, die unter den Ruinen vergraben sind.
+        pawns: Anzahl der Spielfiguren je Fraktion.
     """
 
     id: int
@@ -211,6 +210,7 @@ class ClearingState:
     tokens: dict[FactionId, dict[str, int]] = field(default_factory=dict)
     buildings: dict[FactionId, dict[str, int]] = field(default_factory=dict)
     ruin_items: dict[str, int] = field(default_factory=dict)
+    pawns: set[FactionId] = field(default_factory=set)
 
     @property
     def map_info(self) -> ClearingInfo:
@@ -345,6 +345,22 @@ class ClearingState:
             supply[token] = supply.get(token, 0) + removed
         return removed
 
+    def place_pawn(self, faction: FactionId) -> None:
+        """Setzt die Spielfigur einer Fraktion in diese Lichtung.
+
+        Spielfiguren sind keine Krieger: Sie kommen aus keinem Vorrat, zählen nicht für die
+        Herrschaft, belegen keinen Bauplatz und verlassen das Spiel nie.
+        """
+        self.pawns.add(faction)
+
+    def remove_pawn(self, faction: FactionId) -> None:
+        """Nimmt die Spielfigur einer Fraktion aus dieser Lichtung, etwa zum Weiterziehen.
+
+        Raises:
+            KeyError: Falls die Fraktion hier keine Spielfigur hat.
+        """
+        self.pawns.remove(faction)
+
     def free_spots(self) -> int:
         """Zählt die freien Bauplätze der Lichtung."""
         return (
@@ -400,11 +416,13 @@ class ForestState:
         id: ID des Waldes.
         board: Zustand des Spielbretts, zu dem diese Lichtung gehört.
         warriors: Anzahl der Krieger je Fraktion.
+        pawns: Anzahl der Spielfiguren je Fraktion.
     """
 
     id: str
     board: BoardState
     warriors: dict[FactionId, int] = field(default_factory=dict)
+    pawns: set[FactionId] = field(default_factory=set)
 
     @property
     def adjacent_clearing_ids(self) -> set[int]:
@@ -436,6 +454,22 @@ class ForestState:
         if to_supply and removed:
             self.board.supplies[faction].warriors += removed
         return removed
+
+    def place_pawn(self, faction: FactionId) -> None:
+        """Setzt die Spielfigur einer Fraktion in diesen Wald.
+
+        Spielfiguren sind keine Krieger: Sie kommen aus keinem Vorrat, zählen nicht für die
+        Herrschaft und verlassen das Spiel nie.
+        """
+        self.pawns.add(faction)
+
+    def remove_pawn(self, faction: FactionId) -> None:
+        """Nimmt die Spielfigur einer Fraktion aus diesem Wald, etwa zum Weiterziehen.
+
+        Raises:
+            KeyError: Falls die Fraktion hier keine Spielfigur hat.
+        """
+        self.pawns.remove(faction)
 
 
 class BoardState:

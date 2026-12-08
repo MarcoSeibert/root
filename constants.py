@@ -17,6 +17,8 @@ class FactionId(enum.StrEnum):
 
     CATS = "cats"
     BIRDS = "birds"
+    ALLIANCE = "alliance"
+    VAGABOND = "vagabond"
     LIZARDS = "lizards"
 
 

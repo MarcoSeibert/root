@@ -1,11 +1,19 @@
-{ "factions":  [
+{
+  "factions": [
     {
       "id": "cats",
       "name_deu": "Marquise de Katz",
       "name_eng": "Marquise de Cat",
       "number_of_warriors": 25,
-      "buildings": {"Sägemühle": 6, "Werkstatt": 6, "Rekrutierer": 6},
-      "tokens": {"Holz": 8, "Festung": 1},
+      "buildings": {
+        "Sägemühle": 6,
+        "Werkstatt": 6,
+        "Rekrutierer": 6
+      },
+      "tokens": {
+        "Holz": 8,
+        "Festung": 1
+      },
       "faction_cards": null
     },
     {
@@ -13,13 +21,133 @@
       "name_deu": "Baumkronen-Dynastie",
       "name_eng": "Eyrie Dynasties",
       "number_of_warriors": 20,
-      "buildings": {"Nest": 7},
+      "buildings": {
+        "Nest": 7
+      },
       "tokens": null,
       "faction_cards": {
-        "Handwerker":     {"Wesir": ["Rekrutieren", "Bewegen"]},
-        "Charismatiker": {"Wesir": ["Rekrutieren", "Kämpfen"]},
-        "Feldherr":   {"Wesir": ["Bewegen", "Kämpfen"]},
-        "Despot":      {"Wesir": ["Bewegen", "Bauen"]}
+        "Handwerker": {
+          "Wesir": [
+            "Rekrutieren",
+            "Bewegen"
+          ]
+        },
+        "Charismatiker": {
+          "Wesir": [
+            "Rekrutieren",
+            "Kämpfen"
+          ]
+        },
+        "Feldherr": {
+          "Wesir": [
+            "Bewegen",
+            "Kämpfen"
+          ]
+        },
+        "Despot": {
+          "Wesir": [
+            "Bewegen",
+            "Bauen"
+          ]
+        }
+      }
+    },
+    {
+      "id": "alliance",
+      "name_deu": "Waldland-Allianz",
+      "name_eng": "Woodland Alliance",
+      "number_of_warriors": 10,
+      "buildings": {
+        "Mausstützpunkt": 1,
+        "Hasenstützpunkt": 1,
+        "Fuchsstützpunkt": 1
+      },
+      "tokens": {
+        "Sympathie": 10
+      },
+      "faction_cards": null
+    },
+    {
+      "id": "vagabond",
+      "name_deu": "Vagabund",
+      "name_eng": "Vagabond",
+      "number_of_warriors": 0,
+      "buildings": null,
+      "tokens": null,
+      "faction_cards": {
+        "Aufgabenkarten": 15,
+        "Charakterkarten": {
+          "Adventurer": {
+            "Ausrüstung": [
+              "Stiefel",
+              "Fackel",
+              "Hammer"
+            ]
+          },
+          "Arbiter": {
+            "Ausrüstung": [
+              "Stiefel",
+              "Fackel",
+              "Schwert",
+              "Schwert"
+            ]
+          },
+          "Harrier": {
+            "Ausrüstung": [
+              "Münzen",
+              "Fackel",
+              "Armbrust",
+              "Schwert"
+            ]
+          },
+          "Ranger": {
+            "Ausrüstung": [
+              "Stiefel",
+              "Fackel",
+              "Armbrust",
+              "Schwert"
+            ]
+          },
+          "Ronin": {
+            "Ausrüstung": [
+              "Stiefel",
+              "Stiefel",
+              "Fackel",
+              "Schwert"
+            ]
+          },
+          "Scoundrel": {
+            "Ausrüstung": [
+              "Stiefel",
+              "Stiefel",
+              "Fackel",
+              "Armbrust"
+            ]
+          },
+          "Thief": {
+            "Ausrüstung": [
+              "Stiefel",
+              "Fackel",
+              "Teekanne",
+              "Schwert"
+            ]
+          },
+          "Tinker": {
+            "Ausrüstung": [
+              "Stiefel",
+              "Fackel",
+              "Sack",
+              "Hammer"
+            ]
+          },
+          "Vagrant": {
+            "Ausrüstung": [
+              "Münzen",
+              "Fackel",
+              "Stiefel"
+            ]
+          }
+        }
       }
     },
     {
@@ -27,9 +155,13 @@
       "name_deu": "Echsen-Kult",
       "name_eng": "Lizard Cult",
       "number_of_warriors": 25,
-      "buildings": {"Mausgarten": 5, "Hasengarten": 5, "Fuchsgarten": 5},
+      "buildings": {
+        "Mausgarten": 5,
+        "Hasengarten": 5,
+        "Fuchsgarten": 5
+      },
       "tokens": null,
       "faction_cards": null
     }
-]
+  ]
 }
