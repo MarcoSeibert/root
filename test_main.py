@@ -1,8 +1,14 @@
 import logging
 
+import pytest
+
 import main
 
 main.configure_logging(logging.WARNING)  # Tests sollen still bleiben
+
+
+def silent(_: str) -> None:
+    """Verwirft Hinweise an die Spieler, damit die Tests still bleiben."""
 
 
 class FakeAsk:
@@ -14,7 +20,10 @@ class FakeAsk:
 
     def __call__(self, prompt: str = "") -> str:
         self.prompts.append(prompt)
-        return next(self.it)
+        try:
+            return next(self.it)
+        except StopIteration:
+            raise AssertionError(f"Unerwartete Eingabe-Anfrage: {prompt!r}") from None
 
 
 BIRDS_AFTER_CATS = ["8", "1"]  # Eyrie-Heimat 8 (erfüllt 3 Mindestabstand), Leader builder
@@ -24,7 +33,9 @@ def make_game(answers: list[str], cats_seat: int = 1, birds_seat: int = 2):
     factions = main.Faction.all_from_file()
     cats = main.Player("Marco", main.Faction.find_by_name("Cats", factions), cats_seat)
     birds = main.Player("Mareike", main.Faction.find_by_name("Birds", factions), birds_seat)
-    game = main.Game([cats, birds], main.MAPS["autumn"], main.Deck("Base"), ask=FakeAsk(answers))
+    game = main.Game(
+        [cats, birds], main.MAPS["autumn"], main.Deck("Base"), ask=FakeAsk(answers), say=silent
+    )
     game.set_up()
     return game, cats, birds
 
@@ -33,18 +44,20 @@ def make_empty_game(answers: list[str]):
     factions = main.Faction.all_from_file()
     cats = main.Player("Marco", main.Faction.find_by_name("Cats", factions), 1)
     birds = main.Player("Mareike", main.Faction.find_by_name("Birds", factions), 2)
-    return main.Game([cats, birds], main.MAPS["autumn"], main.Deck("Base"), ask=FakeAsk(answers))
+    return main.Game(
+        [cats, birds], main.MAPS["autumn"], main.Deck("Base"), ask=FakeAsk(answers), say=silent
+    )
 
 
 def test_cats_setup_supply():
-    game, cats, _ = make_game(["1", "5", "10", "1", "5", "10", "1"] + BIRDS_AFTER_CATS)
+    _, cats, _ = make_game(["1", "5", "10", "1", "5", "10", "1"] + BIRDS_AFTER_CATS)
     assert cats.warriors == 10
     assert cats.buildings == {"Sägemühle": 5, "Werkstatt": 5, "Rekrutierer": 5}
     assert cats.tokens == {"Holz": 8, "Festung": 0}
 
 
 def test_cats_setup_board():
-    game, cats, _ = make_game(["1", "5", "10", "1", "5", "10", "1"] + BIRDS_AFTER_CATS)
+    game, _, _ = make_game(["1", "5", "10", "1", "5", "10", "1"] + BIRDS_AFTER_CATS)
     by_id = game.board_state.clearings_by_id
 
     for cid in (1, 5, 10):
@@ -74,7 +87,7 @@ def test_birds_setup_after_cats():
 
 
 def test_birds_setup_before_cats_rejects_overlap():
-    game, cats, birds = make_game(
+    game, _, birds = make_game(
         ["8", "2", "8", "1", "5", "10", "1", "5", "10", "1"],
         cats_seat=2,
         birds_seat=1,
@@ -84,18 +97,24 @@ def test_birds_setup_before_cats_rejects_overlap():
     assert birds.leader == "Charismatiker"
 
 
+def test_fake_ask_raises_when_answers_run_out():
+    ask = FakeAsk([])
+    with pytest.raises(AssertionError, match="Unerwartete Eingabe-Anfrage"):
+        ask("Frage")
+
+
 def test_ask_int_rejects_invalid_input():
     game = make_empty_game(["abc", "99", "5"])
+    messages: list[str] = []
+    game.say = messages.append
     assert game._ask_int("Test", {1, 5, 9}) == 5
+    assert messages == ["Wähle eine Nummer aus: [1, 5, 9]", "99 ist nicht gültig."]
 
 
 def test_ask_int_empty_options_raises():
     game = make_empty_game([])
-    try:
+    with pytest.raises(ValueError):
         game._ask_int("Test", set())
-        raise AssertionError("ValueError fehlt")
-    except ValueError:
-        pass
 
 
 def test_homeland_options_limited_to_neighbors():
@@ -138,11 +157,8 @@ def test_no_possible_homelands_raises():
     game = make_empty_game([])
     for cid in game.board_state.clearings_by_id:
         fill_clearing(game, cid)
-    try:
+    with pytest.raises(ValueError):
         game._ask_cat_homelands(game.players[0])
-        raise AssertionError("ValueError fehlt")
-    except ValueError:
-        pass
 
 
 def test_ruins_block_building_slots():
@@ -161,11 +177,8 @@ def test_remove_ruin_frees_spot():
     clearing.remove_ruin()
     assert clearing.remaining_ruins == 0
     assert clearing.free_spots() == 2  # Vagabund-Effekt: +1 Platz
-    try:
+    with pytest.raises(ValueError):
         clearing.remove_ruin()
-        raise AssertionError("ValueError fehlt")
-    except ValueError:
-        pass
 
 
 # ---------- Herrschaft (get_ruler) ----------

@@ -356,6 +356,7 @@ class Game:
         use_landmarks: Ob Wahrzeichen verwendet werden.
         use_bots: Ob Bots verwendet werden.
         ask: Funktion zur Abfrage von Eingaben (Standard: `input`).
+        say: Funktion zur Ausgabe von Hinweisen an die Spieler (Standard: `print`).
         board_state: Veränderlicher Zustand des Spielbretts.
         homelands: Heimatlichtungen (IDs) je Fraktion; wird beim Aufbau gefüllt.
     """
@@ -371,6 +372,7 @@ class Game:
         use_landmarks: bool = False,
         use_bots: bool = False,
         ask: Callable[[str], str] = input,
+        say: Callable[[str], None] = print,
     ) -> None:
         """Erzeugt eine Partie mit leerem Spielbrett.
 
@@ -385,6 +387,7 @@ class Game:
             use_landmarks: Wahrzeichen verwenden.
             use_bots: Bots verwenden.
             ask: Funktion, die einen Prompt entgegennimmt und die Eingabe als String zurückgibt.
+            say: Funktion, die einen Hinweistext an die Spieler ausgibt.
         """
         self.players = sorted(players, key=lambda p: p.seat)
         self.chosen_map = chosen_map
@@ -393,6 +396,7 @@ class Game:
         self.use_landmarks = use_landmarks
         self.use_bots = use_bots
         self.ask = ask
+        self.say = say
 
         self.board_state = BoardState(chosen_map)
         self.homelands: dict[FactionId, set[int]] = {}
@@ -437,17 +441,24 @@ class Game:
             try:
                 value = int(raw)
             except ValueError:
-                print(f"Wähle eine Nummer aus: {sorted(valid)}")
+                self.say(f"Wähle eine Nummer aus: {sorted(valid)}")
                 continue
             if value in valid:
                 return value
-            print(f"{value} ist nicht gültig.")
+            self.say(f"{value} ist nicht gültig.")
 
     def _homeland_candidates(self, chosen: list[int], available: set[int]) -> set[int]:
         """Findet die Lichtungen, die als nächste Heimatlichtung der Katzen infrage kommen.
 
         Die erste Heimatlichtung ist frei wählbar, jede weitere muss an eine bereits gewählte
         angrenzen.
+
+        Args:
+            chosen: Bereits gewählte Heimatlichtungen.
+            available: IDs aller grundsätzlich möglichen Heimatlichtungen.
+
+        Returns:
+            IDs der möglichen nächsten Heimatlichtungen.
         """
         options = available - set(chosen)
         if chosen:
@@ -458,7 +469,15 @@ class Game:
         return options
 
     def _can_complete_homelands(self, chosen: list[int], available: set[int]) -> bool:
-        """Prüft, ob sich `chosen` zu allen Heimatlichtungen der Katzen ergänzen lässt."""
+        """Prüft, ob sich `chosen` zu allen Heimatlichtungen der Katzen ergänzen lässt.
+
+        Args:
+            chosen: Bereits gewählte Heimatlichtungen.
+            available: IDs aller grundsätzlich möglichen Heimatlichtungen.
+
+        Returns:
+            True, wenn eine Folge gültiger Wahlen bis `CAT_HOMELAND_COUNT` existiert.
+        """
         if len(chosen) == CAT_HOMELAND_COUNT:
             return True
         return any(
@@ -469,8 +488,16 @@ class Game:
     def _ask_cat_homelands(self, player: Player) -> list[int]:
         """Lässt den Spieler drei zusammenhängende Heimatlichtungen wählen.
 
-        Angeboten werden nur Lichtungen, mit denen sich die Auswahl noch vollenden lässt,
-        sodass es keine Sackgassen gibt.
+        Bereits gewählte und von anderen Fraktionen belegte Lichtungen stehen nicht zur Auswahl.
+        Jede weitere Lichtung muss an eine bereits gewählte angrenzen. Angeboten werden nur
+        Lichtungen, mit denen sich die Auswahl noch vollenden lässt, sodass es keine Sackgassen
+        gibt.
+
+        Args:
+            player: Spieler, der wählt.
+
+        Returns:
+            IDs der drei gewählten Lichtungen.
 
         Raises:
             ValueError: Wenn sich keine drei zusammenhängenden Heimatlichtungen finden lassen.
