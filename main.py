@@ -225,8 +225,22 @@ class ClearingState:
             raise ValueError(f"Es gibt keine Ruine auf Lichtung {self.id}.")
         self.remaining_ruins -= 1
 
-    def get_ruler(self) -> None:
-        print(self.id)
+    def get_ruler(self, tie_wins: set[FactionId]) -> None | FactionId:
+        """Finde den Herrscher dieser Lichtung durch Krieger und Gebäude."""
+        strength = {}
+        for faction in self.warriors:
+            strength[faction] = strength.get(faction, 0) + self.warriors[faction]
+        for faction in self.buildings:
+            for building_type in self.buildings[faction]:
+                strength[faction] = (
+                    strength.get(faction, 0) + self.buildings[faction][building_type]
+                )
+        best = max(strength.values())
+        leaders = {fid for fid, n in strength.items() if n == best}
+        if len(leaders) == 1:
+            return leaders.pop()
+        leaders &= tie_wins
+        return leaders.pop() if len(leaders) == 1 else None
 
 
 @dataclass
@@ -305,6 +319,15 @@ class BoardState:
         if faction not in HOMELAND_NEEDS_BUILDING_SPOT:
             return available
         return {cid for cid in available if self.clearings_by_id[cid].free_spots() >= 1}
+
+    @staticmethod
+    def get_ruler_of_clearing(clearing: ClearingState) -> FactionId | None:
+        """Finde den Herrscher einer Lichtung.
+
+        Berücksichtige den Tie-Breaker.
+        """
+        tie_wins = {FactionId.BIRDS}
+        return clearing.get_ruler(tie_wins)
 
 
 class Game:
