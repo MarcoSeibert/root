@@ -2,12 +2,12 @@ from dataclasses import dataclass
 
 from typing import Literal
 
-Suit = Literal["fox", "mouse", "rabbit", "frog"]
+Gemeinschaft = Literal["Fuchs", "Maus", "Hase", "Frosch"]
 
 
 @dataclass(frozen=True)
 class ClearingInfo:
-    suit: Suit
+    suit: Gemeinschaft
     spots: int
     ruins: int
 

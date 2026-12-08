@@ -106,9 +106,7 @@ class Faction:
     def is_faction_matching(self, name: str) -> bool:
         """Überprüft die Fraktion mithilfe von ID oder deutschem oder englischem Namen."""
         n = name.lower()
-        return bool(n) and any(
-            n == s.lower() for s in (self.id, self.name_deu, self.name_eng)
-        )
+        return bool(n) and any(n == s.lower() for s in (self.id, self.name_deu, self.name_eng))
 
 
 @dataclass
@@ -232,7 +230,7 @@ class ClearingState:
             ValueError: Falls keine Ruine vorhanden ist.
         """
         if self.remaining_ruins <= 0:
-            raise ValueError(f"Clearing {self.id} has no ruin left to remove.")
+            raise ValueError(f"Es gibt keine Ruine auf Lichtung {self.id}.")
         self.remaining_ruins -= 1
 
     def get_ruler(self) -> None:
@@ -255,7 +253,7 @@ class ForestState:
 
     @property
     def adjacent_clearing_ids(self) -> set[int]:
-        """IDs aller angrenzended Lichtungen."""
+        """IDs aller angrenzenden Lichtungen."""
         return self.board.map.forest_links[self.id]
 
     def add_warriors(self, faction: FactionId, amount: int) -> None:
@@ -290,9 +288,7 @@ class BoardState:
         ]
         self.clearings_by_id = {c.id: c for c in self.clearings}
 
-        self.forests = [
-            ForestState(id=fid, board=self) for fid in root_map.forest_links
-        ]
+        self.forests = [ForestState(id=fid, board=self) for fid in root_map.forest_links]
         self.forests_by_id = {f.id: f for f in self.forests}
 
     def distances_from(self, start: int) -> dict[int, int]:
@@ -312,7 +308,7 @@ class BoardState:
         return dist
 
     def homelands_available(self, enemy_homelands: set[int]) -> set[int]:
-        """Findet die IDs der möglichen Heimatländer."""
+        """Findet die IDs der möglichen Heimatlichtungen."""
         available = set(self.clearings_by_id) - enemy_homelands
         return {cid for cid in available if self.clearings_by_id[cid].free_spots() >= 1}
 
@@ -334,7 +330,7 @@ class Game:
         use_bots: Ob Bots verwendet werden.
         ask: Funktion zur Abfrage von Eingaben (Standard: `input`).
         board_state: Veränderlicher Zustand des Spielbretts.
-        homelands: Heimat-Lichtungen (IDs) je Fraktion; wird beim Aufbau gefüllt.
+        homelands: Heimatlichtungen (IDs) je Fraktion; wird beim Aufbau gefüllt.
     """
 
     logger = logging.getLogger("game")
@@ -374,6 +370,8 @@ class Game:
         self.board_state = BoardState(chosen_map)
         self.homelands: dict[FactionId, set[int]] = {}
 
+        self.logger.info("Spielstart.")
+
     def set_up(self) -> None:
         """Führt den Aufbau für alle Spieler in Sitzplatz-Reihenfolge durch.
 
@@ -387,9 +385,10 @@ class Game:
         }
         for player in self.players:
             setup_logger.info(
-                "Setting up player %s as %s", player.name, player.faction.name_eng
+                "Set-up für Spieler %s als '%s'.", player.name, player.faction.name_deu
             )
             set_ups[player.faction.id](player)
+            setup_logger.info("Set-up für %s abgeschlossen.", player.name)
 
     def _ask_int(self, prompt: str, valid: set[int]) -> int:
         """Fragt so lange nach einer Zahl, bis eine gültige eingegeben wurde.
@@ -405,17 +404,17 @@ class Game:
             ValueError: Wenn `valid` leer ist.
         """
         if not valid:
-            raise ValueError(f"No valid options for {prompt!r}")
+            raise ValueError(f"Keine gültigen Optionen für {prompt!r}.")
         while True:
             raw = self.ask(f"{prompt} {sorted(valid)}: ").strip()
             try:
                 value = int(raw)
             except ValueError:
-                print(f"Choose a number from: {sorted(valid)}")
+                print(f"Wähle eine Nummer aus: {sorted(valid)}")
                 continue
             if value in valid:
                 return value
-            print(f"{value} is not valid.")
+            print(f"{value} ist nicht gültig.")
 
     def _is_connected_trio(self, ids: list[int]) -> bool:
         """Prüft, ob jede der Lichtungen an mindestens eine andere angrenzt.
@@ -435,8 +434,8 @@ class Game:
                 return False
         return True
 
-    def _ask_homelands(self, player: Player) -> list[int]:
-        """Lässt den Spieler drei zusammenhängende Heimat-Lichtungen wählen.
+    def _ask_cat_homelands(self, player: Player) -> list[int]:
+        """Lässt den Spieler drei zusammenhängende Heimatlichtungen wählen.
 
         Bereits gewählte und von anderen Fraktionen belegte Lichtungen stehen nicht zur Auswahl.
         Bei ungültiger Kombination wird neu gefragt.
@@ -452,20 +451,25 @@ class Game:
             chosen: list[int] = []
             for i in (1, 2, 3):
                 options = available - set(chosen)
-                cid = self._ask_int(f"Homeland {i}", options)
+                if chosen:
+                    adjacent: set[int] = set()
+                    for cid in chosen:
+                        adjacent |= self.board_state.clearings_by_id[cid].neighbor_ids
+                    options &= adjacent
+                cid = self._ask_int(f"Heimatlichtung {i}", options)
                 chosen.append(cid)
             if self._is_connected_trio(chosen):
                 return chosen
-            print("Invalid: each homeland must be adjacent to one other.")
+            print("Ungültig: jede Heimatlichtung muss an eine andere grenzen.")
 
     def _enemy_homelands(self, player: Player) -> set[int]:
-        """Sammelt die Heimat-Lichtungen aller anderen Fraktionen.
+        """Sammelt die Heimatlichtungen aller anderen Fraktionen.
 
         Args:
             player: Spieler, dessen eigene Fraktion ausgenommen wird.
 
         Returns:
-            IDs aller gegnerischen Heimat-Lichtungen (bisher festgelegte).
+            IDs aller gegnerischen Heimatlichtungen.
         """
         enemy: set[int] = set()
         for fid, ids in self.homelands.items():
@@ -477,11 +481,11 @@ class Game:
         """Baut die Katzen auf.
 
         Ablauf:
-            1. Start-Vorrat setzen und drei Heimat-Lichtungen wählen.
-            2. Krieger verteilen: 2 je Heimat-Lichtung, 1 auf jede andere.
-            3. Festung auf einer Heimat-Lichtung platzieren, bevorzugt nicht angrenzend an
-               gegnerische Heimaten.
-            4. Je ein Gebäude pro Gebäudetyp auf verschiedenen Heimat-Lichtungen bauen.
+            1. Start-Vorrat setzen und drei Heimatlichtungen wählen.
+            2. Krieger verteilen: 2 je Heimatlichtung, 1 auf jede andere.
+            3. Festung auf einer Heimatlichtung platzieren, bevorzugt nicht angrenzend an
+               gegnerische Heimatlichtungen.
+            4. Je ein Gebäude pro Gebäudetyp auf verschiedenen Heimatlichtungen bauen.
 
         Args:
             player: Spieler der Katzen-Fraktion.
@@ -490,20 +494,23 @@ class Game:
             ValueError: Wenn auf einer Lichtung kein Bauplatz frei ist.
         """
         logger = logging.getLogger(GAME_SETUP).getChild(player.faction.id)
-        logger.debug("Setting up cats")
+        logger.debug("Set-up für Katzen gestartet.")
         player.set_start_supply()
         board = self.board_state
 
-        homelands = self._ask_homelands(player)
+        # Wähle drei benachbarte Heimatlichtungen
+        homelands = self._ask_cat_homelands(player)
         self.homelands[player.faction.id] = set(homelands)
-        logger.debug("Homelands chosen: %s", homelands)
+        logger.debug("Heimatlichtungen gewählt: %s", homelands)
 
+        # Platziere Krieger
         for clearing in board.clearings:
             amount = 2 if clearing.id in homelands else 1
             clearing.add_warriors(player.faction.id, amount)
             player.warriors -= amount
-        logger.debug("Troops deployed, %d warriors left in supply", player.warriors)
+        logger.debug("Krieger platziert, %d Krieger noch im Vorrat.", player.warriors)
 
+        # Platziere Festung
         keep_options = set(homelands)
         enemy_ids = self._enemy_homelands(player)
         if enemy_ids:
@@ -513,27 +520,30 @@ class Game:
             if keep_options - enemy_adjacent:
                 keep_options -= enemy_adjacent
             else:
-                logger.warning("No keep spot away from enemy homelands, free choice.")
-        keep_id = self._ask_int("Keep-Clearing", keep_options)
+                logger.warning(
+                    "Kein Platz für die Festung ohne angrenzende, gegnerische Heimatlichtung. Freie Platzwahl."
+                )
+        keep_id = self._ask_int("Lichtung für die Festung", keep_options)
         keep = board.clearings_by_id[keep_id]
-        player.tokens["keep"] -= 1
-        keep.tokens.setdefault(player.faction.id, {})["keep"] = 1
-        logger.debug("Keep on clearing %s", keep_id)
+        player.tokens["Festung"] -= 1
+        keep.tokens.setdefault(player.faction.id, {})["Festung"] = 1
+        logger.debug("Festung auf Lichtung %s", keep_id)
 
+        # Platziere Gebäude
         used: set[int] = set()
         for building in player.faction.buildings:
             options = set(homelands) - used
-            cid = self._ask_int(f"Where to build: {building}?", options)
+            cid = self._ask_int(f"Wo soll {building} gebaut werden?", options)
             target = board.clearings_by_id[cid]
             if target.free_spots() < 1:
-                raise ValueError(f"Clearing {cid} has no free spots.")
+                raise ValueError(f"Lichtung {cid} hat keinen freien Bauplatz.")
             target.add_building(player.faction.id, building)
             player.buildings[building] -= 1
             used.add(cid)
-            logger.debug("%s built on clearing %s", building, cid)
+            logger.debug("%s auf Lichtung %s gebaut.", building, cid)
 
-        logger.info(
-            "Setup done: %d warriors, %s buildings, %s token in supply",
+        logger.debug(
+            "Set-up fertig: %d Krieger, %s Gebäude, %s Plättchen im Vorrat.",
             player.warriors,
             player.buildings,
             player.tokens,
@@ -543,8 +553,8 @@ class Game:
         """Baut die Vögel auf.
 
         Ablauf:
-            1. Start-Vorrat setzen und Heimat-Lichtung am Kartenrand wählen. Bevorzugt mit
-               Mindestabstand 3 zu allen gegnerischen Heimaten, sonst zumindest nicht angrenzend,
+            1. Start-Vorrat setzen und Heimatlichtung am Kartenrand wählen. Bevorzugt mit
+               Mindestabstand 3 zu allen gegnerischen Heimatlichtungen, sonst zumindest nicht angrenzend,
                sonst freie Wahl.
             2. Dort ein Nest und 6 Krieger platzieren.
             3. Anführer wählen und dessen Wesire in die Spalten legen.
@@ -553,67 +563,59 @@ class Game:
             player: Spieler der Vogel-Fraktion.
 
         Raises:
-            ValueError: Wenn auf der Heimat-Lichtung kein Bauplatz frei ist.
+            ValueError: Wenn auf der Heimatlichtung kein Bauplatz frei ist.
         """
         logger = logging.getLogger(GAME_SETUP).getChild(player.faction.id)
         player.set_start_supply()
         board = self.board_state
 
-        # Heimat: am Rand, Stufenleiter beim Abstand (2+ Lichtungen → nicht angrenzend → frei)
+        # Wähle Heimatlichtung
         enemy_ids = self._enemy_homelands(player)
         options = board.homelands_available(enemy_ids) & board.map.edge_clearings
         if enemy_ids:
-            dist_by_enemy = {
-                e: board.distances_from(e) for e in enemy_ids
-            }  # NEU: einmal pro Feind
+            dist_by_enemy = {e: board.distances_from(e) for e in enemy_ids}
             enemy_adjacent: set[int] = set()
             for cid in enemy_ids:
                 enemy_adjacent |= board.clearings_by_id[cid].neighbor_ids
             with_distance = {
-                cid
-                for cid in options
-                if all(
-                    d[cid] >= 3 for d in dist_by_enemy.values()
-                )  # nutzt Vorberechnung
+                cid for cid in options if all(d[cid] >= 3 for d in dist_by_enemy.values())
             }
             if with_distance:
                 options = with_distance
             elif options - enemy_adjacent:
                 options -= enemy_adjacent
                 logger.warning(
-                    "No homeland with 2+ clearings distance, pick non-adjacent."
+                    "Keine Heimatlichtung mit Abstand 2+ möglich. Auswahl aus nicht-angrenzend."
                 )
             else:
-                logger.warning("No non-adjacent edge clearing either, free choice.")
-        homeland_id = self._ask_int("Homeland", options)
+                logger.warning("Keine nicht-angrenze Heimatlichtung möglich. Freie Platzwahl")
+        homeland_id = self._ask_int("Heimatlichtung", options)
         self.homelands[player.faction.id] = {homeland_id}
-        logger.info("Homeland chosen: %s", homeland_id)
+        logger.debug("Heimatlichtung gewählt: %s", homeland_id)
 
-        # Roost (belegt einen Bauplatz) + 6 Krieger
+        # Baue Nest und platziere 6 Krieger
         homeland = board.clearings_by_id[homeland_id]
         if homeland.free_spots() < 1:
-            raise ValueError(f"Clearing {homeland_id} has no free spots.")
-        homeland.add_building(player.faction.id, "roost")
-        player.buildings["roost"] -= 1
+            raise ValueError(f"Lichtung {homeland_id} hat keinen freien Bauplatz.")
+        homeland.add_building(player.faction.id, "Nest")
+        player.buildings["Nest"] -= 1
         homeland.add_warriors(player.faction.id, 6)
         player.warriors -= 6
-        logger.debug("Roost placed, %d warriors left in supply", player.warriors)
+        logger.debug("Nest gebaut, %d Krieger noch im Vorrat.", player.warriors)
 
-        # Leader wählen
+        # Wähle Anführer
         leaders = sorted(player.faction.faction_cards)
-        logger.info("Available leaders: %s", leaders)
-        index = self._ask_int("Leader (1-4)", {1, 2, 3, 4})
+        logger.debug("Verfügbare Anführer: %s", leaders)
+        index = self._ask_int("Anführer (1-4)", {1, 2, 3, 4})
         player.leader = leaders[index - 1]
-        logger.info("Leader chosen: %s", player.leader)
+        logger.debug("Anführer gewählt: %s", player.leader)
 
-        # Viziers in die Leader-Spalten
-        player.vizier_columns = list(
-            player.faction.faction_cards[player.leader]["viziers"]
-        )
-        logger.debug("Viziers tucked into %s", player.vizier_columns)
+        # Wesire in die Leader-Spalten
+        player.vizier_columns = list(player.faction.faction_cards[player.leader]["Wesir"])
+        logger.debug("Wesire in Spalten: %s", player.vizier_columns)
 
-        logger.info(
-            "Setup done: %d warriors, %s buildings, leader %s",
+        logger.debug(
+            "Set-up fertig: %d Krieger, %s Gebäude, %s Anführer im Vorrat.",
             player.warriors,
             player.buildings,
             player.leader,

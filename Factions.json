@@ -4,21 +4,21 @@
       "name_deu": "Marquise de Katz",
       "name_eng": "Marquise de Cat",
       "number_of_warriors": 25,
-      "buildings": {"sawmill": 6, "workshop": 6, "recruiter": 6},
-      "tokens": {"wood": 8, "keep": 1}
+      "buildings": {"Sägemühle": 6, "Werkstatt": 6, "Rekrutierer": 6},
+      "tokens": {"Holz": 8, "Festung": 1}
     },
     {
       "id": "birds",
       "name_deu": "Baumkronen-Dynastie",
       "name_eng": "Eyrie Dynasties",
       "number_of_warriors": 20,
-      "buildings": {"roost": 7},
+      "buildings": {"Nest": 7},
       "tokens": null,
       "faction_cards": {
-        "builder":     {"viziers": ["recruit", "move"]},
-        "charismatic": {"viziers": ["recruit", "battle"]},
-        "commander":   {"viziers": ["move", "battle"]},
-        "despot":      {"viziers": ["recruit", "build"]}
+        "builder":     {"Wesir": ["Rekrutieren", "Bewegen"]},
+        "charismatic": {"Wesir": ["Rekrutieren", "Kämpfen"]},
+        "commander":   {"Wesir": ["Bewegen", "Kämpfen"]},
+        "despot":      {"Wesir": ["Rekrutieren", "Bauen"]}
       }
     }
 ]
