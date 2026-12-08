@@ -27,7 +27,7 @@
       "name_deu": "Echsen-Kult",
       "name_eng": "Lizard Cult",
       "number_of_warriors": 25,
-      "buildings": {"Maus Garten": 5, "Hasen Garten": 5, "Fuchs Garten": 5},
+      "buildings": {"Mausgarten": 5, "Hasengarten": 5, "Fuchsgarten": 5},
       "tokens": null,
       "faction_cards": null
     }

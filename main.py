@@ -253,7 +253,6 @@ class ClearingState:
         leaders = {fid for fid, n in strength.items() if n == best}
         if len(leaders) == 1:
             return next(iter(leaders))
-        leaders &= TIE_BREAK_FACTION
         return TIE_BREAK_FACTION if TIE_BREAK_FACTION in leaders else None
 
 
@@ -631,7 +630,7 @@ class Game:
         logger.debug("Nest gebaut, %d Krieger noch im Vorrat.", player.warriors)
 
         # Wähle Anführer
-        leaders = sorted(player.faction.faction_cards)
+        leaders = list(player.faction.faction_cards)
         logger.debug("Verfügbare Anführer: %s", leaders)
         index = self._ask_int("Anführer (1-4)", {1, 2, 3, 4})
         player.leader = leaders[index - 1]

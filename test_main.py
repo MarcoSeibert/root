@@ -124,3 +124,81 @@ def test_remove_ruin_frees_spot():
         raise AssertionError("ValueError fehlt")
     except ValueError:
         pass
+
+
+# ---------- Herrschaft (get_ruler) ----------
+
+
+def clearing_nr(game, cid: int = 3):
+    """Liefert eine frische Lichtung aus einem leeren Spiel (ohne Aufbau)."""
+    return game.board_state.clearings_by_id[cid]
+
+
+def test_empty_clearing_has_no_ruler():
+    game = make_empty_game([])
+    assert clearing_nr(game).get_ruler() is None
+
+
+def test_stale_zero_warriors_do_not_rule():
+    game = make_empty_game([])
+    clearing = clearing_nr(game)
+    clearing.add_warriors(main.FactionId.CATS, 2)
+    clearing.remove_warriors(main.FactionId.CATS, 2)
+    assert clearing.get_ruler() is None
+
+
+def test_strongest_faction_rules():
+    game = make_empty_game([])
+    clearing = clearing_nr(game)
+    clearing.add_warriors(main.FactionId.CATS, 3)
+    clearing.add_warriors(main.FactionId.BIRDS, 1)
+    assert clearing.get_ruler() == main.FactionId.CATS
+
+
+def test_buildings_count_for_ruling():
+    game = make_empty_game([])
+    clearing = clearing_nr(game)
+    clearing.add_warriors(main.FactionId.CATS, 4)
+    clearing.add_warriors(main.FactionId.BIRDS, 2)
+    clearing.add_building(main.FactionId.BIRDS, "Nest", 3)  # 2 Krieger + 3 Nester = 5 > 4
+    assert clearing.get_ruler() == main.FactionId.BIRDS
+
+
+def test_tokens_do_not_count_for_ruling():
+    game = make_empty_game([])
+    clearing = clearing_nr(game)
+    clearing.tokens[main.FactionId.CATS] = {"Holz": 5}
+    clearing.add_warriors(main.FactionId.BIRDS, 1)
+    assert clearing.get_ruler() == main.FactionId.BIRDS
+
+
+def test_tie_without_tie_break_faction_rules_nobody():
+    game = make_empty_game([])
+    clearing = clearing_nr(game)
+    clearing.add_warriors(main.FactionId.CATS, 2)
+    clearing.add_warriors(main.FactionId.LIZARDS, 2)
+    assert clearing.get_ruler() is None
+
+
+def test_birds_win_ties():
+    game = make_empty_game([])
+    clearing = clearing_nr(game)
+    clearing.add_warriors(main.FactionId.CATS, 2)
+    clearing.add_warriors(main.FactionId.BIRDS, 2)
+    assert clearing.get_ruler() == main.FactionId.BIRDS
+
+
+def test_lizard_garden_beats_more_pieces():
+    game = make_empty_game([])
+    clearing = clearing_nr(game)
+    clearing.add_warriors(main.FactionId.CATS, 10)
+    clearing.add_building(main.FactionId.LIZARDS, "Maus Garten")
+    assert clearing.get_ruler() == main.FactionId.LIZARDS
+
+
+def test_lizard_garden_beats_bird_tie_break():
+    game = make_empty_game([])
+    clearing = clearing_nr(game)
+    clearing.add_warriors(main.FactionId.BIRDS, 10)
+    clearing.add_building(main.FactionId.LIZARDS, "Maus Garten")
+    assert clearing.get_ruler() == main.FactionId.LIZARDS
