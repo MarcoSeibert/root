@@ -9,7 +9,13 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from Constants import FactionId, GAME_SETUP, HOMELAND_NEEDS_BUILDING_SPOT, TIE_BREAK_FACTIONS
+from Constants import (
+    FactionId,
+    GAME_SETUP,
+    HOMELAND_NEEDS_BUILDING_SPOT,
+    TIE_BREAK_FACTION,
+    AUTOMATIC_RULER,
+)
 from Maps import MAPS, ClearingInfo, Map
 
 
@@ -225,11 +231,16 @@ class ClearingState:
             raise ValueError(f"Es gibt keine Ruine auf Lichtung {self.id}.")
         self.remaining_ruins -= 1
 
-    def get_ruler(self) -> None | FactionId:
+    def get_ruler(self) -> FactionId | None:
         """Findet den Herrscher der Lichtung.
 
-        Es zählen Krieger und Gebäude. Bei Gleichstand herrscht die Fraktion aus TIE_BREAK_FACTIONS.
+        Es zählen Krieger und Gebäude. Die Fraktion AUTOMATIC_RULER herrscht immer, sobald sie ein
+        Gebäude hier hat. Sonst gewinnt die stärkste Fraktion; bei Gleichstand herrscht
+        TIE_BREAK_FACTION, falls sie daran beteiligt ist.
         """
+        if sum(self.buildings.get(AUTOMATIC_RULER, {}).values()) > 0:
+            return AUTOMATIC_RULER
+
         strength: dict[FactionId, int] = dict(self.warriors)
         for faction, buildings in self.buildings.items():
             strength[faction] = strength.get(faction, 0) + sum(buildings.values())
@@ -237,12 +248,13 @@ class ClearingState:
         strength = {fid: n for fid, n in strength.items() if n > 0}
         if not strength:
             return None
+
         best = max(strength.values())
         leaders = {fid for fid, n in strength.items() if n == best}
         if len(leaders) == 1:
             return next(iter(leaders))
-        leaders &= TIE_BREAK_FACTIONS
-        return leaders.pop() if len(leaders) == 1 else None
+        leaders &= TIE_BREAK_FACTION
+        return TIE_BREAK_FACTION if TIE_BREAK_FACTION in leaders else None
 
 
 @dataclass
@@ -316,7 +328,10 @@ class BoardState:
         return dist
 
     def homelands_available(self, enemy_homelands: set[int], faction: FactionId) -> set[int]:
-        """Findet die IDs der möglichen Heimatlichtungen."""
+        """Findet die IDs der möglichen Heimatlichtungen.
+
+        Nur Fraktionen aus HOMELAND_NEEDS_BUILDING_SPOT müssen einen freien Bauplatz finden.
+        """
         available = set(self.clearings_by_id) - enemy_homelands
         if faction not in HOMELAND_NEEDS_BUILDING_SPOT:
             return available
@@ -627,7 +642,7 @@ class Game:
         logger.debug("Wesire in Spalten: %s", player.vizier_columns)
 
         logger.debug(
-            "Set-up fertig: %d Krieger, %s Gebäude, %s Anführer im Vorrat.",
+            "Set-up fertig: %d Krieger, %s Gebäude im Vorrat. %s Anführer aktiv.",
             player.warriors,
             player.buildings,
             player.leader,

@@ -5,7 +5,8 @@
       "name_eng": "Marquise de Cat",
       "number_of_warriors": 25,
       "buildings": {"Sägemühle": 6, "Werkstatt": 6, "Rekrutierer": 6},
-      "tokens": {"Holz": 8, "Festung": 1}
+      "tokens": {"Holz": 8, "Festung": 1},
+      "faction_cards": null
     },
     {
       "id": "birds",
@@ -20,6 +21,15 @@
         "commander":   {"Wesir": ["Bewegen", "Kämpfen"]},
         "despot":      {"Wesir": ["Rekrutieren", "Bauen"]}
       }
+    },
+    {
+      "id": "lizards",
+      "name_deu": "Echsen-Kult",
+      "name_eng": "Lizard Cult",
+      "number_of_warriors": 25,
+      "buildings": {"Maus Garten": 5, "Hasen Garten": 5, "Fuchs Garten": 5},
+      "tokens": null,
+      "faction_cards": null
     }
 ]
 }
