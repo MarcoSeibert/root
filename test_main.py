@@ -3,6 +3,11 @@ import logging
 import pytest
 
 import main
+from constants import FactionId
+from factions.cats import Cats
+from game import Game
+from maps import MAPS
+from model import Deck, Faction, Player
 
 main.configure_logging(logging.WARNING)  # Tests sollen still bleiben
 
@@ -30,25 +35,28 @@ BIRDS_AFTER_CATS = ["8", "1"]  # Eyrie-Heimat 8 (erfüllt 3 Mindestabstand), Lea
 
 
 def make_game(answers: list[str], cats_seat: int = 1, birds_seat: int = 2):
-    factions = main.Faction.all_from_file()
-    cats = main.Player("Marco", main.Faction.find_by_name("Cats", factions), cats_seat)
-    birds = main.Player("Mareike", main.Faction.find_by_name("Birds", factions), birds_seat)
-    game = main.Game(
-        [cats, birds], main.MAPS["autumn"], main.Deck("Base"), ask=FakeAsk(answers), say=silent
-    )
+    factions = Faction.all_from_file()
+    cats = Player("Marco", Faction.find_by_name("Cats", factions), cats_seat)
+    birds = Player("Mareike", Faction.find_by_name("Birds", factions), birds_seat)
+    game = Game([cats, birds], MAPS["autumn"], Deck("Base"), ask=FakeAsk(answers), say=silent)
     game.set_up()
     return game, cats, birds
 
 
 def make_empty_game(answers: list[str]):
-    factions = main.Faction.all_from_file()
-    cats = main.Player("Marco", main.Faction.find_by_name("Cats", factions), 1)
-    birds = main.Player("Mareike", main.Faction.find_by_name("Birds", factions), 2)
+    factions = Faction.all_from_file()
+    cats = Player("Marco", Faction.find_by_name("Cats", factions), 1)
+    birds = Player("Mareike", Faction.find_by_name("Birds", factions), 2)
     cats.set_start_supply()
     birds.set_start_supply()
-    return main.Game(
-        [cats, birds], main.MAPS["autumn"], main.Deck("Base"), ask=FakeAsk(answers), say=silent
-    )
+    return Game([cats, birds], MAPS["autumn"], Deck("Base"), ask=FakeAsk(answers), say=silent)
+
+
+def cats_logic(game) -> Cats:
+    """Echte Cats-Logik des Spiels; der isinstance-Check engt den Typ für die IDE ein."""
+    logic = game.faction_logic[FactionId.CATS]
+    assert isinstance(logic, Cats)
+    return logic
 
 
 def test_cats_setup_supply():
@@ -63,15 +71,15 @@ def test_cats_setup_board():
     by_id = game.board_state.clearings_by_id
 
     for cid in (1, 5, 10):
-        assert by_id[cid].warriors[main.FactionId.CATS] == 2
-    assert by_id[7].warriors[main.FactionId.CATS] == 1
-    total = sum(c.warriors.get(main.FactionId.CATS, 0) for c in game.board_state.clearings)
+        assert by_id[cid].warriors[FactionId.CATS] == 2
+    assert by_id[7].warriors[FactionId.CATS] == 1
+    total = sum(c.warriors.get(FactionId.CATS, 0) for c in game.board_state.clearings)
     assert total == 15
 
-    assert by_id[1].tokens[main.FactionId.CATS] == {"Festung": 1}
-    assert by_id[5].buildings[main.FactionId.CATS] == {"Sägemühle": 1}
-    assert by_id[10].buildings[main.FactionId.CATS] == {"Werkstatt": 1}
-    assert by_id[1].buildings[main.FactionId.CATS] == {"Rekrutierer": 1}
+    assert by_id[1].tokens[FactionId.CATS] == {"Festung": 1}
+    assert by_id[5].buildings[FactionId.CATS] == {"Sägemühle": 1}
+    assert by_id[10].buildings[FactionId.CATS] == {"Werkstatt": 1}
+    assert by_id[1].buildings[FactionId.CATS] == {"Rekrutierer": 1}
     assert by_id[1].free_spots() == 0
 
 
@@ -82,9 +90,9 @@ def test_birds_setup_after_cats():
     assert birds.leader == "Handwerker"
     assert birds.vizier_columns == ["Rekrutieren", "Bewegen"]
     by_id = game.board_state.clearings_by_id
-    assert by_id[8].warriors[main.FactionId.BIRDS] == 6
-    assert by_id[8].buildings[main.FactionId.BIRDS] == {"Nest": 1}
-    for e in game.homelands[main.FactionId.CATS]:
+    assert by_id[8].warriors[FactionId.BIRDS] == 6
+    assert by_id[8].buildings[FactionId.BIRDS] == {"Nest": 1}
+    for e in game.homelands[FactionId.CATS]:
         assert game.board_state.distances_from(e)[8] >= 3
 
 
@@ -94,8 +102,8 @@ def test_birds_setup_before_cats_rejects_overlap():
         cats_seat=2,
         birds_seat=1,
     )
-    assert game.homelands[main.FactionId.BIRDS] == {8}
-    assert game.homelands[main.FactionId.CATS] == {1, 5, 10}
+    assert game.homelands[FactionId.BIRDS] == {8}
+    assert game.homelands[FactionId.CATS] == {1, 5, 10}
     assert birds.leader == "Charismatiker"
 
 
@@ -123,8 +131,7 @@ def test_homeland_options_limited_to_neighbors():
     ask = FakeAsk(["1", "4", "8", "1", "5", "10"])
     game = make_empty_game([])
     game.ask = ask
-    cats = game.players[0]
-    assert game.faction_logic[main.FactionId.CATS].ask_homelands(game) == [1, 5, 10]
+    assert cats_logic(game).ask_homelands(game) == [1, 5, 10]
 
     prompts = ask.prompts
     # Lichtung 1: alle Lichtungen mit freiem Bauplatz
@@ -140,7 +147,7 @@ def fill_clearing(game, cid: int) -> None:
     """Belegt alle freien Bauplätze einer Lichtung."""
     clearing = game.board_state.clearings_by_id[cid]
     while clearing.free_spots() > 0:
-        clearing.add_building(main.FactionId.LIZARDS, "Mausgarten", from_supply=False)
+        clearing.add_building(FactionId.LIZARDS, "Mausgarten", from_supply=False)
 
 
 def test_homeland_options_exclude_dead_ends():
@@ -151,7 +158,7 @@ def test_homeland_options_exclude_dead_ends():
     for cid in (3, 4, 12):
         fill_clearing(game, cid)
 
-    assert game.faction_logic[main.FactionId.CATS].ask_homelands(game) == [1, 5, 10]
+    assert cats_logic(game).ask_homelands(game) == [1, 5, 10]
     assert ask.prompts[0].endswith("[1, 2, 5, 6, 9, 10, 11]: ")
 
 
@@ -159,8 +166,9 @@ def test_no_possible_homelands_raises():
     game = make_empty_game([])
     for cid in game.board_state.clearings_by_id:
         fill_clearing(game, cid)
+    logic = cats_logic(game)
     with pytest.raises(ValueError):
-        game.faction_logic[main.FactionId.CATS].ask_homelands(game)
+        logic.ask_homelands(game)
 
 
 def test_ruins_block_building_slots():
@@ -199,66 +207,66 @@ def test_empty_clearing_has_no_ruler():
 def test_stale_zero_warriors_do_not_rule():
     game = make_empty_game([])
     clearing = clearing_nr(game)
-    clearing.add_warriors(main.FactionId.CATS, 2)
-    clearing.remove_warriors(main.FactionId.CATS, 2)
+    clearing.add_warriors(FactionId.CATS, 2)
+    clearing.remove_warriors(FactionId.CATS, 2)
     assert clearing.get_ruler() is None
 
 
 def test_strongest_faction_rules():
     game = make_empty_game([])
     clearing = clearing_nr(game)
-    clearing.add_warriors(main.FactionId.CATS, 3)
-    clearing.add_warriors(main.FactionId.BIRDS, 1)
-    assert clearing.get_ruler() == main.FactionId.CATS
+    clearing.add_warriors(FactionId.CATS, 3)
+    clearing.add_warriors(FactionId.BIRDS, 1)
+    assert clearing.get_ruler() == FactionId.CATS
 
 
 def test_buildings_count_for_ruling():
     game = make_empty_game([])
     clearing = clearing_nr(game)
-    clearing.add_warriors(main.FactionId.CATS, 4)
-    clearing.add_warriors(main.FactionId.BIRDS, 2)
-    clearing.add_building(main.FactionId.BIRDS, "Nest", 3)  # 2 Krieger + 3 Nester = 5 > 4
-    assert clearing.get_ruler() == main.FactionId.BIRDS
+    clearing.add_warriors(FactionId.CATS, 4)
+    clearing.add_warriors(FactionId.BIRDS, 2)
+    clearing.add_building(FactionId.BIRDS, "Nest", 3)  # 2 Krieger + 3 Nester = 5 > 4
+    assert clearing.get_ruler() == FactionId.BIRDS
 
 
 def test_tokens_do_not_count_for_ruling():
     game = make_empty_game([])
     clearing = clearing_nr(game)
-    clearing.tokens[main.FactionId.CATS] = {"Holz": 5}
-    clearing.add_warriors(main.FactionId.BIRDS, 1)
-    assert clearing.get_ruler() == main.FactionId.BIRDS
+    clearing.tokens[FactionId.CATS] = {"Holz": 5}
+    clearing.add_warriors(FactionId.BIRDS, 1)
+    assert clearing.get_ruler() == FactionId.BIRDS
 
 
 def test_tie_without_tie_break_faction_rules_nobody():
     game = make_empty_game([])
     clearing = clearing_nr(game)
-    clearing.add_warriors(main.FactionId.CATS, 2)
-    clearing.add_warriors(main.FactionId.LIZARDS, 2, from_supply=False)
+    clearing.add_warriors(FactionId.CATS, 2)
+    clearing.add_warriors(FactionId.LIZARDS, 2, from_supply=False)
     assert clearing.get_ruler() is None
 
 
 def test_birds_win_ties():
     game = make_empty_game([])
     clearing = clearing_nr(game)
-    clearing.add_warriors(main.FactionId.CATS, 2)
-    clearing.add_warriors(main.FactionId.BIRDS, 2)
-    assert clearing.get_ruler() == main.FactionId.BIRDS
+    clearing.add_warriors(FactionId.CATS, 2)
+    clearing.add_warriors(FactionId.BIRDS, 2)
+    assert clearing.get_ruler() == FactionId.BIRDS
 
 
 def test_lizard_garden_beats_more_pieces():
     game = make_empty_game([])
     clearing = clearing_nr(game)
-    clearing.add_warriors(main.FactionId.CATS, 10)
-    clearing.add_building(main.FactionId.LIZARDS, "Mausgarten", from_supply=False)
-    assert clearing.get_ruler() == main.FactionId.LIZARDS
+    clearing.add_warriors(FactionId.CATS, 10)
+    clearing.add_building(FactionId.LIZARDS, "Mausgarten", from_supply=False)
+    assert clearing.get_ruler() == FactionId.LIZARDS
 
 
 def test_lizard_garden_beats_bird_tie_break():
     game = make_empty_game([])
     clearing = clearing_nr(game)
-    clearing.add_warriors(main.FactionId.BIRDS, 10)
-    clearing.add_building(main.FactionId.LIZARDS, "Mausgarten", from_supply=False)
-    assert clearing.get_ruler() == main.FactionId.LIZARDS
+    clearing.add_warriors(FactionId.BIRDS, 10)
+    clearing.add_building(FactionId.LIZARDS, "Mausgarten", from_supply=False)
+    assert clearing.get_ruler() == FactionId.LIZARDS
 
 
 # ---------- Plättchen (add_token / remove_token) ----------
@@ -267,27 +275,27 @@ def test_lizard_garden_beats_bird_tie_break():
 def test_add_token_places_token():
     game = make_empty_game([])
     clearing = clearing_nr(game)
-    clearing.add_token(main.FactionId.CATS, "Holz")
-    assert clearing.tokens[main.FactionId.CATS] == {"Holz": 1}
-    clearing.add_token(main.FactionId.CATS, "Holz", 2)
-    assert clearing.tokens[main.FactionId.CATS] == {"Holz": 3}
-    clearing.add_token(main.FactionId.CATS, "Festung")
-    assert clearing.tokens[main.FactionId.CATS] == {"Holz": 3, "Festung": 1}
+    clearing.add_token(FactionId.CATS, "Holz")
+    assert clearing.tokens[FactionId.CATS] == {"Holz": 1}
+    clearing.add_token(FactionId.CATS, "Holz", 2)
+    assert clearing.tokens[FactionId.CATS] == {"Holz": 3}
+    clearing.add_token(FactionId.CATS, "Festung")
+    assert clearing.tokens[FactionId.CATS] == {"Holz": 3, "Festung": 1}
 
 
 def test_remove_token_returns_removed_amount():
     game = make_empty_game([])
     clearing = clearing_nr(game)
-    clearing.add_token(main.FactionId.CATS, "Holz", 2)
-    assert clearing.remove_token(main.FactionId.CATS, "Holz") == 1
-    assert clearing.remove_token(main.FactionId.CATS, "Holz", 5) == 1  # nur 1 da
-    assert clearing.remove_token(main.FactionId.BIRDS, "Holz", 3) == 0  # gar nicht da
+    clearing.add_token(FactionId.CATS, "Holz", 2)
+    assert clearing.remove_token(FactionId.CATS, "Holz") == 1
+    assert clearing.remove_token(FactionId.CATS, "Holz", 5) == 1  # nur 1 da
+    assert clearing.remove_token(FactionId.BIRDS, "Holz", 3) == 0  # gar nicht da
 
 
 def test_tokens_do_not_block_building_spots():
     game = make_empty_game([])
     clearing = clearing_nr(game, 2)  # 2 Bauplätze
-    clearing.add_token(main.FactionId.CATS, "Holz", 8)
+    clearing.add_token(FactionId.CATS, "Holz", 8)
     assert clearing.free_spots() == 2
 
 
@@ -299,11 +307,11 @@ def test_removed_warriors_return_to_supply():
     cats = game.players[0]
     cats.warriors = 5
     clearing = clearing_nr(game)
-    clearing.add_warriors(main.FactionId.CATS, 3)
+    clearing.add_warriors(FactionId.CATS, 3)
     assert cats.warriors == 2
-    assert clearing.remove_warriors(main.FactionId.CATS, 3) == 3
+    assert clearing.remove_warriors(FactionId.CATS, 3) == 3
     assert cats.warriors == 5
-    assert main.FactionId.CATS not in clearing.warriors  # kein 0-Eintrag
+    assert FactionId.CATS not in clearing.warriors  # kein 0-Eintrag
 
 
 def test_removed_warriors_without_supply_stay_lost():
@@ -311,10 +319,10 @@ def test_removed_warriors_without_supply_stay_lost():
     cats = game.players[0]
     cats.warriors = 5
     clearing = clearing_nr(game)
-    clearing.add_warriors(main.FactionId.CATS, 3)
-    assert clearing.remove_warriors(main.FactionId.CATS, 2, to_supply=False) == 2
+    clearing.add_warriors(FactionId.CATS, 3)
+    assert clearing.remove_warriors(FactionId.CATS, 2, to_supply=False) == 2
     assert cats.warriors == 2  # nichts zurück
-    assert clearing.warriors[main.FactionId.CATS] == 1
+    assert clearing.warriors[FactionId.CATS] == 1
 
 
 def test_removed_buildings_return_to_supply():
@@ -322,13 +330,13 @@ def test_removed_buildings_return_to_supply():
     cats = game.players[0]
     cats.buildings = {"Sägemühle": 5}
     clearing = clearing_nr(game)
-    clearing.add_building(main.FactionId.CATS, "Sägemühle", 2)
+    clearing.add_building(FactionId.CATS, "Sägemühle", 2)
     assert cats.buildings == {"Sägemühle": 3}
-    assert clearing.remove_building(main.FactionId.CATS, "Sägemühle") == 1
+    assert clearing.remove_building(FactionId.CATS, "Sägemühle") == 1
     assert cats.buildings == {"Sägemühle": 4}
-    assert clearing.buildings[main.FactionId.CATS] == {"Sägemühle": 1}
-    assert clearing.remove_building(main.FactionId.CATS, "Sägemühle", 5) == 1
-    assert main.FactionId.CATS not in clearing.buildings  # leeres Fraktions-Dict weg
+    assert clearing.buildings[FactionId.CATS] == {"Sägemühle": 1}
+    assert clearing.remove_building(FactionId.CATS, "Sägemühle", 5) == 1
+    assert FactionId.CATS not in clearing.buildings  # leeres Fraktions-Dict weg
 
 
 def test_removed_tokens_return_to_supply():
@@ -336,13 +344,13 @@ def test_removed_tokens_return_to_supply():
     cats = game.players[0]
     cats.tokens = {"Holz": 2}
     clearing = clearing_nr(game)
-    clearing.add_token(main.FactionId.CATS, "Holz", 2)
+    clearing.add_token(FactionId.CATS, "Holz", 2)
     assert cats.tokens == {"Holz": 0}
-    assert clearing.remove_token(main.FactionId.CATS, "Holz") == 1
+    assert clearing.remove_token(FactionId.CATS, "Holz") == 1
     assert cats.tokens == {"Holz": 1}
-    assert clearing.tokens[main.FactionId.CATS] == {"Holz": 1}
-    assert clearing.remove_token(main.FactionId.CATS, "Holz") == 1
-    assert main.FactionId.CATS not in clearing.tokens
+    assert clearing.tokens[FactionId.CATS] == {"Holz": 1}
+    assert clearing.remove_token(FactionId.CATS, "Holz") == 1
+    assert FactionId.CATS not in clearing.tokens
 
 
 def test_removed_forest_warriors_return_to_supply():
@@ -350,17 +358,17 @@ def test_removed_forest_warriors_return_to_supply():
     cats = game.players[0]
     cats.warriors = 5
     forest = game.board_state.forests_by_id["A"]
-    forest.add_warriors(main.FactionId.CATS, 2)
+    forest.add_warriors(FactionId.CATS, 2)
     assert cats.warriors == 3
-    assert forest.remove_warriors(main.FactionId.CATS, 2) == 2
+    assert forest.remove_warriors(FactionId.CATS, 2) == 2
     assert cats.warriors == 5
 
 
 def test_remove_methods_clean_stale_zero_entries():
     game = make_empty_game([])
     clearing = clearing_nr(game)
-    clearing.warriors[main.FactionId.CATS] = 0  # alten 0-Eintrag simulieren
-    clearing.remove_warriors(main.FactionId.CATS, 1)
+    clearing.warriors[FactionId.CATS] = 0  # alten 0-Eintrag simulieren
+    clearing.remove_warriors(FactionId.CATS, 1)
     assert clearing.warriors == {}
 
 
@@ -371,7 +379,7 @@ def test_remove_of_absent_faction_is_noop():
     cats.buildings = {"Sägemühle": 5}
     cats.tokens = {"Holz": 5}
     clearing = clearing_nr(game)
-    birds = main.FactionId.BIRDS
+    birds = FactionId.BIRDS
     assert clearing.remove_warriors(birds, 2) == 0
     assert clearing.remove_building(birds, "Nest") == 0
     assert clearing.remove_token(birds, "Holz") == 0
@@ -390,9 +398,9 @@ def test_added_pieces_come_from_supply():
     game = make_empty_game([])
     cats = game.players[0]
     clearing = clearing_nr(game)
-    clearing.add_warriors(main.FactionId.CATS, 3)
-    clearing.add_building(main.FactionId.CATS, "Werkstatt", 2)
-    clearing.add_token(main.FactionId.CATS, "Holz", 4)
+    clearing.add_warriors(FactionId.CATS, 3)
+    clearing.add_building(FactionId.CATS, "Werkstatt", 2)
+    clearing.add_token(FactionId.CATS, "Holz", 4)
     assert cats.warriors == 22
     assert cats.buildings["Werkstatt"] == 4
     assert cats.tokens["Holz"] == 4
@@ -400,7 +408,7 @@ def test_added_pieces_come_from_supply():
 
 def test_added_forest_warriors_come_from_supply():
     game = make_empty_game([])
-    game.board_state.forests_by_id["A"].add_warriors(main.FactionId.BIRDS, 4)
+    game.board_state.forests_by_id["A"].add_warriors(FactionId.BIRDS, 4)
     assert game.players[1].warriors == 16
 
 
@@ -408,8 +416,8 @@ def test_add_then_remove_restores_supply():
     game = make_empty_game([])
     cats = game.players[0]
     clearing = clearing_nr(game)
-    clearing.add_warriors(main.FactionId.CATS, 3)
-    clearing.remove_warriors(main.FactionId.CATS, 3)
+    clearing.add_warriors(FactionId.CATS, 3)
+    clearing.remove_warriors(FactionId.CATS, 3)
     assert cats.warriors == 25
 
 
@@ -417,9 +425,9 @@ def test_add_without_from_supply_keeps_supply():
     game = make_empty_game([])
     cats = game.players[0]
     clearing = clearing_nr(game)
-    clearing.add_warriors(main.FactionId.CATS, 3, from_supply=False)
-    clearing.add_building(main.FactionId.CATS, "Werkstatt", from_supply=False)
-    clearing.add_token(main.FactionId.CATS, "Holz", from_supply=False)
+    clearing.add_warriors(FactionId.CATS, 3, from_supply=False)
+    clearing.add_building(FactionId.CATS, "Werkstatt", from_supply=False)
+    clearing.add_token(FactionId.CATS, "Holz", from_supply=False)
     assert cats.warriors == 25
     assert cats.buildings["Werkstatt"] == 6
     assert cats.tokens["Holz"] == 8
@@ -431,10 +439,10 @@ def test_add_fails_when_supply_too_small():
     cats.warriors = 2
     clearing = clearing_nr(game)
     with pytest.raises(ValueError):
-        clearing.add_warriors(main.FactionId.CATS, 3)
+        clearing.add_warriors(FactionId.CATS, 3)
     with pytest.raises(ValueError):
-        clearing.add_building(main.FactionId.CATS, "Werkstatt", 7)
+        clearing.add_building(FactionId.CATS, "Werkstatt", 7)
     with pytest.raises(ValueError):
-        clearing.add_token(main.FactionId.CATS, "Festung", 2)
+        clearing.add_token(FactionId.CATS, "Festung", 2)
     assert clearing.warriors == {}  # nichts wurde platziert
     assert cats.warriors == 2  # Vorrat unverändert
