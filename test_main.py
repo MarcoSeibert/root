@@ -21,12 +21,8 @@ BIRDS_AFTER_CATS = ["8", "1"]  # Eyrie-Heimat 8 (erfüllt 2+ Abstand), Leader bu
 def make_game(answers: list[str], cats_seat: int = 1, birds_seat: int = 2):
     factions = main.Faction.all_from_file()
     cats = main.Player("Marco", main.Faction.find_by_name("Cats", factions), cats_seat)
-    birds = main.Player(
-        "Mareike", main.Faction.find_by_name("Birds", factions), birds_seat
-    )
-    game = main.Game(
-        [cats, birds], main.MAPS["autumn"], main.Deck("Base"), ask=FakeAsk(answers)
-    )
+    birds = main.Player("Mareike", main.Faction.find_by_name("Birds", factions), birds_seat)
+    game = main.Game([cats, birds], main.MAPS["autumn"], main.Deck("Base"), ask=FakeAsk(answers))
     game.set_up()
     return game, cats, birds
 
@@ -35,16 +31,14 @@ def make_empty_game(answers: list[str]):
     factions = main.Faction.all_from_file()
     cats = main.Player("Marco", main.Faction.find_by_name("Cats", factions), 1)
     birds = main.Player("Mareike", main.Faction.find_by_name("Birds", factions), 2)
-    return main.Game(
-        [cats, birds], main.MAPS["autumn"], main.Deck("Base"), ask=FakeAsk(answers)
-    )
+    return main.Game([cats, birds], main.MAPS["autumn"], main.Deck("Base"), ask=FakeAsk(answers))
 
 
 def test_cats_setup_supply():
     game, cats, _ = make_game(["1", "5", "10", "1", "5", "10", "1"] + BIRDS_AFTER_CATS)
     assert cats.warriors == 10
-    assert cats.buildings == {"sawmill": 5, "workshop": 5, "recruiter": 5}
-    assert cats.tokens == {"wood": 8, "keep": 0}
+    assert cats.buildings == {"Sägemühle": 5, "Werkstatt": 5, "Rekrutierer": 5}
+    assert cats.tokens == {"Holz": 8, "Festung": 0}
 
 
 def test_cats_setup_board():
@@ -54,27 +48,25 @@ def test_cats_setup_board():
     for cid in (1, 5, 10):
         assert by_id[cid].warriors[main.FactionId.CATS] == 2
     assert by_id[7].warriors[main.FactionId.CATS] == 1
-    total = sum(
-        c.warriors.get(main.FactionId.CATS, 0) for c in game.board_state.clearings
-    )
+    total = sum(c.warriors.get(main.FactionId.CATS, 0) for c in game.board_state.clearings)
     assert total == 15
 
-    assert by_id[1].tokens[main.FactionId.CATS] == {"keep": 1}
-    assert by_id[5].buildings[main.FactionId.CATS] == {"sawmill": 1}
-    assert by_id[10].buildings[main.FactionId.CATS] == {"workshop": 1}
-    assert by_id[1].buildings[main.FactionId.CATS] == {"recruiter": 1}
+    assert by_id[1].tokens[main.FactionId.CATS] == {"Festung": 1}
+    assert by_id[5].buildings[main.FactionId.CATS] == {"Sägemühle": 1}
+    assert by_id[10].buildings[main.FactionId.CATS] == {"Werkstatt": 1}
+    assert by_id[1].buildings[main.FactionId.CATS] == {"Rekrutierer": 1}
     assert by_id[1].free_spots() == 0
 
 
 def test_birds_setup_after_cats():
     game, _, birds = make_game(["1", "5", "10", "1", "5", "10", "1", "8", "1"])
     assert birds.warriors == 14
-    assert birds.buildings == {"roost": 6}
-    assert birds.leader == "builder"
-    assert birds.vizier_columns == ["recruit", "move"]
+    assert birds.buildings == {"Nest": 6}
+    assert birds.leader == "Handwerker"
+    assert birds.vizier_columns == ["Rekrutieren", "Bewegen"]
     by_id = game.board_state.clearings_by_id
     assert by_id[8].warriors[main.FactionId.BIRDS] == 6
-    assert by_id[8].buildings[main.FactionId.BIRDS] == {"roost": 1}
+    assert by_id[8].buildings[main.FactionId.BIRDS] == {"Nest": 1}
     for e in game.homelands[main.FactionId.CATS]:
         assert game.board_state.distances_from(e)[8] >= 3
 
@@ -87,7 +79,7 @@ def test_birds_setup_before_cats_rejects_overlap():
     )
     assert game.homelands[main.FactionId.BIRDS] == {8}
     assert game.homelands[main.FactionId.CATS] == {1, 5, 10}
-    assert birds.leader == "charismatic"
+    assert birds.leader == "Charismatiker"
 
 
 def test_ask_int_rejects_invalid_input():
@@ -106,9 +98,7 @@ def test_ask_int_empty_options_raises():
 
 def test_homelands_must_be_connected():
     # 1. Runde: ungültiges Trio [1, 4, 8], 2. Runde: gültiges [1, 5, 10]
-    answers = (
-        ["1", "4", "8"] + ["1", "5", "10"] + ["1", "5", "10", "1"] + BIRDS_AFTER_CATS
-    )
+    answers = ["1", "4", "8"] + ["1", "5", "10"] + ["1", "5", "10", "1"] + BIRDS_AFTER_CATS
     game, cats, _ = make_game(answers)
     assert cats.warriors == 10
 

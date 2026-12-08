@@ -16,10 +16,10 @@
       "buildings": {"Nest": 7},
       "tokens": null,
       "faction_cards": {
-        "builder":     {"Wesir": ["Rekrutieren", "Bewegen"]},
-        "charismatic": {"Wesir": ["Rekrutieren", "Kämpfen"]},
-        "commander":   {"Wesir": ["Bewegen", "Kämpfen"]},
-        "despot":      {"Wesir": ["Rekrutieren", "Bauen"]}
+        "Handwerker":     {"Wesir": ["Rekrutieren", "Bewegen"]},
+        "Charismatiker": {"Wesir": ["Rekrutieren", "Kämpfen"]},
+        "Feldherr":   {"Wesir": ["Bewegen", "Kämpfen"]},
+        "Despot":      {"Wesir": ["Rekrutieren", "Bauen"]}
       }
     },
     {

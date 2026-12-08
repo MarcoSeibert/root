@@ -658,6 +658,3 @@ if __name__ == "__main__":
     p2 = Player("Mareike", f2, 2)  # User input
     g = Game([p1, p2], MAPS["autumn"], Deck("Base"))
     g.set_up()
-    for clearing in g.board_state.clearings:
-        ruler = clearing.get_ruler()
-        print(clearing.id, ruler)
