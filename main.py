@@ -2,7 +2,6 @@ from __future__ import (
     annotations,
 )  # Kompatibilität mit Python < 3.14 (für KI-Assistenz-Umgebungen)
 
-import enum
 import json
 import logging
 import sys
@@ -10,7 +9,7 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from Constants import GAME_SETUP
+from Constants import FactionId, GAME_SETUP, HOMELAND_NEEDS_BUILDING_SPOT
 from Maps import MAPS, ClearingInfo, Map
 
 
@@ -29,13 +28,6 @@ class Deck:
 
     def __init__(self, name: str) -> None:
         self.name = name
-
-
-class FactionId(enum.StrEnum):
-    """Zählt alle Fraktionen auf."""
-
-    CATS = "cats"
-    BIRDS = "birds"
 
 
 @dataclass
@@ -307,9 +299,11 @@ class BoardState:
                     queue.append(nb)
         return dist
 
-    def homelands_available(self, enemy_homelands: set[int]) -> set[int]:
+    def homelands_available(self, enemy_homelands: set[int], faction: FactionId) -> set[int]:
         """Findet die IDs der möglichen Heimatlichtungen."""
         available = set(self.clearings_by_id) - enemy_homelands
+        if faction not in HOMELAND_NEEDS_BUILDING_SPOT:
+            return available
         return {cid for cid in available if self.clearings_by_id[cid].free_spots() >= 1}
 
 
@@ -446,7 +440,9 @@ class Game:
         Returns:
             IDs der drei gewählten Lichtungen.
         """
-        available = self.board_state.homelands_available(self._enemy_homelands(player))
+        available = self.board_state.homelands_available(
+            self._enemy_homelands(player), player.faction.id
+        )
         while True:
             chosen: list[int] = []
             for i in (1, 2, 3):
@@ -571,7 +567,7 @@ class Game:
 
         # Wähle Heimatlichtung
         enemy_ids = self._enemy_homelands(player)
-        options = board.homelands_available(enemy_ids) & board.map.edge_clearings
+        options = board.homelands_available(enemy_ids, player.faction.id) & board.map.edge_clearings
         if enemy_ids:
             dist_by_enemy = {e: board.distances_from(e) for e in enemy_ids}
             enemy_adjacent: set[int] = set()
