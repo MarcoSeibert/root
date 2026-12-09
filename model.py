@@ -3,9 +3,12 @@ from __future__ import (
 )  # Kompatibilität mit Python < 3.14 (für KI-Assistenz-Umgebungen)
 
 import json
+import random
 from collections import deque
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from constants import (
     AUTOMATIC_RULER,
@@ -13,6 +16,7 @@ from constants import (
     HOMELAND_NEEDS_BUILDING_SPOT,
     TIE_BREAK_FACTION,
     FactionId,
+    SuitId,
 )
 from maps import ClearingInfo, Map
 
@@ -42,11 +46,78 @@ def take_from(container: dict, key: str, amount: int) -> int:
     return removed
 
 
-class Deck:
-    """Repräsentiert ein Satz von Karten."""
+@dataclass(frozen=True)
+class Card:
+    """Repräsentiert eine einzelne Karte aus einem Kartenspiel.
 
-    def __init__(self, name: str) -> None:
+    Attributes:
+        name: Name der Karte, wie er auf der Karte steht.
+        suit: Farbe der Karte.
+        crafting_cost: Farbsymbole, die zum Herstellen nötig sind (leer, falls die Karte
+            nicht herstellbar ist).
+        effect: Effekt-Daten der Karte, wie sie in der JSON-Datei stehen.
+    """
+
+    name: str
+    suit: SuitId
+    crafting_cost: tuple[SuitId, ...] = ()
+    effect: dict[str, Any] = field(default_factory=dict)
+
+
+class Deck:
+    """Repräsentiert einen Satz von Karten mit Zug- und Ablagestapel.
+
+    Attributes:
+        name: Name des Kartenspiels, z.B. "base".
+        cards: Noch nicht gezogene Karten.
+        discard_pile: Abgelegte Karten; sie werden neu gemischt, sobald der Zugstapel leer ist.
+    """
+
+    def __init__(self, name: str, cards: Iterable[Card] = (), seed: int | None = None) -> None:
+        """Erzeugt ein Kartenspiel und mischt es einmal durch.
+
+        Args:
+            name: Name des Kartenspiels.
+            cards: Karten, die das Kartenspiel zu Beginn enthält.
+            seed: Startwert des Zufallsgenerators; gleiche Startwerte ergeben gleiche Mischreihen-
+                folgen (nützlich für Tests).
+        """
         self.name = name
+        self.cards: list[Card] = list(cards)
+        self.discard_pile: list[Card] = []
+        self._random = random.Random(seed)
+        self.shuffle()
+
+    def shuffle(self) -> None:
+        """Mischt den Zugstapel."""
+        self._random.shuffle(self.cards)
+
+    def draw(self) -> Card:
+        """Zieht die oberste Karte des Zugstapels.
+
+        Ist der Zugstapel leer, wird der Ablagestapel neu gemischt.
+
+        Returns:
+            Die gezogene Karte.
+
+        Raises:
+            ValueError: Wenn weder Zieh- noch Ablagestapel Karten enthalten.
+        """
+        if not self.cards:
+            self.cards = self.discard_pile
+            self.discard_pile = []
+            self.shuffle()
+        if not self.cards:
+            raise ValueError(f"Kartenspiel {self.name!r} hat keine Karten mehr.")
+        return self.cards.pop()
+
+    def discard(self, card: Card) -> None:
+        """Legt eine Karte auf den Ablagestapel.
+
+        Args:
+            card: Karte, die abgelegt wird.
+        """
+        self.discard_pile.append(card)
 
 
 @dataclass

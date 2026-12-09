@@ -6,7 +6,6 @@ import logging
 from typing import TYPE_CHECKING
 
 from constants import CAT_HOMELAND_COUNT, GAME_SETUP
-
 from factions.base import FactionLogic
 
 if TYPE_CHECKING:

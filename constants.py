@@ -21,6 +21,19 @@ class FactionId(enum.StrEnum):
     VAGABOND = "vagabond"
     LIZARDS = "lizards"
 
+# ---------------------------------------------------------------------------
+# Kartenfarben
+# ---------------------------------------------------------------------------
+
+
+class SuitId(enum.StrEnum):
+    """Zählt alle Kartenfarben auf."""
+
+    FUCHS = "fuchs"
+    HASE = "hase"
+    MAUS = "maus"
+    VOGEL = "vogel"
+    FROSCH = "frosch"
 
 # ---------------------------------------------------------------------------
 # Logging

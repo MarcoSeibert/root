@@ -6,7 +6,6 @@ import logging
 from typing import TYPE_CHECKING
 
 from constants import GAME_SETUP
-
 from factions.base import FactionLogic
 from model import Player
 

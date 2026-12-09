@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-
 from typing import Literal
 
 Gemeinschaft = Literal["Fuchs", "Maus", "Hase", "Frosch"]

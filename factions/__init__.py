@@ -1,7 +1,6 @@
 """Fraktionslogik: pro Fraktion eine Klasse mit einheitlichen Phasen-Hooks."""
 
 from constants import FactionId
-
 from factions.alliance import Alliance
 from factions.base import FactionLogic
 from factions.birds import Birds

@@ -3,15 +3,11 @@ from __future__ import (
 )  # Kompatibilität mit Python < 3.14 (für KI-Assistenz-Umgebungen)
 
 import logging
-from typing import TYPE_CHECKING
 
 from constants import GAME_SETUP
-
 from factions.base import FactionLogic
+from game import Game
 from model import Player
-
-if TYPE_CHECKING:
-    from game import Game
 
 
 class Birds(FactionLogic):
