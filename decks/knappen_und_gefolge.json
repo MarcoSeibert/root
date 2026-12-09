@@ -1,0 +1,16 @@
+{
+  "name": "base",
+  "shared_deck": [
+    {
+      "name": "",
+      "suit": "",
+      "count": 0,
+      "crafting_cost": [],
+      "effect": {
+        "type": "item",
+        "item": "",
+        "points": 0
+      }
+    }
+  ]
+}

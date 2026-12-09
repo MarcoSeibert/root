@@ -10,9 +10,9 @@ from pathlib import Path
 from constants import (
     AUTOMATIC_RULER,
     FACTIONS_FILE,
-    FactionId,
     HOMELAND_NEEDS_BUILDING_SPOT,
     TIE_BREAK_FACTION,
+    FactionId,
 )
 from maps import ClearingInfo, Map
 

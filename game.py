@@ -5,7 +5,7 @@ from __future__ import (
 import logging
 from collections.abc import Callable
 
-from constants import FactionId, GAME_SETUP
+from constants import GAME_SETUP, FactionId
 from factions import FACTION_LOGIC
 from factions.base import FactionLogic
 from maps import Map

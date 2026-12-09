@@ -1,0 +1,20 @@
+{
+  "name": "base",
+  "shared_deck": [
+    {
+      "name": "A visit",
+      "suit": "Fuchs",
+      "count": 1,
+      "crafting_cost": [
+        "Maus",
+        "Maus",
+        "Maus"
+      ],
+      "effect": {
+        "type": "persistent",
+        "item": "",
+        "points": 0
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 .idea/
 __pycache__/
 .pytest_cache/
-.venv315/
+.venv/
 .venv/
