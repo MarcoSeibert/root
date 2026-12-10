@@ -598,6 +598,14 @@ def test_cards_with_same_name_and_suit_are_equal() -> None:
     assert card_a != maus_karte
 
 
+def test_equal_cards_are_hashable_and_merge_in_sets() -> None:
+    card_a = Card("Waldland-Tee", SuitId.FUCHS)
+    card_b = Card("Waldland-Tee", SuitId.FUCHS)
+    maus_karte = Card("Waldland-Tee", SuitId.MAUS)
+    assert hash(card_a) == hash(card_b)
+    assert len({card_a, card_b, maus_karte}) == 2
+
+
 def test_decks_registry_contains_base_with_54_cards() -> None:
     cards = DECKS["base"]
     assert len(cards) == 54

@@ -600,6 +600,20 @@ class BoardState:
         self.forests_by_id = {f.id: f for f in self.forests}
 
         self.supplies: dict[FactionId, Player] = {}
+        self.item_supply: list[str] = [
+            "sack",
+            "sack",
+            "stiefel",
+            "stiefel",
+            "armbrust",
+            "hammer",
+            "schwert",
+            "schwert",
+            "teekanne",
+            "teekanne",
+            "münzen",
+            "münzen",
+        ]
 
     def distances_from(self, start: int) -> dict[int, int]:
         """Berechnet die Entfernung von einer Lichtung zu allen erreichbaren Lichtungen.
