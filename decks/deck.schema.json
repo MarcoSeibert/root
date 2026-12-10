@@ -44,6 +44,7 @@
         "fuchs",
         "hase",
         "maus",
+        "frosch",
         "any"
       ],
       "description": "Farbe eines Kosten-Symbols; any bedeutet Farbe frei wählbar (Fragezeichen-Symbol, z.B. Königliches Privileg)."
