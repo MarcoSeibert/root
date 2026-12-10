@@ -5,7 +5,7 @@ from __future__ import (
 import logging
 from typing import TYPE_CHECKING
 
-from constants import GAME_SETUP
+from constants import GAME_SETUP, SuitId
 from factions.base import FactionLogic
 from model import Player
 
@@ -58,3 +58,17 @@ class Vagabond(FactionLogic):
         forest = game.board_state.forests_by_id[forest_ids[index - 1]]
         forest.place_pawn(player.faction.id)
         logger.debug("Figur im Wald %s platziert.", forest.id)
+
+    def crafting_symbols(self, game: Game) -> dict[SuitId, int]:
+        """Der Vagabund stellt mit Hämmern auf seiner aktuellen Lichtung her.
+
+        Jede hergestellte Karte erschöpft einen Hammer; alle Kosten-Symbole der Karte
+        müssen der Farbe der aktuellen Lichtung entsprechen. Noch nicht umgesetzt, weil
+        Bewegung und erschöpfte Gegenstände noch fehlen.
+
+        Raises:
+            NotImplementedError: Bis Bewegung und Gegenstands-Erschöpfung existieren.
+        """
+        raise NotImplementedError(
+            "Vagabund stellt her, sobald Bewegung und Erschöpfung existieren."
+        )

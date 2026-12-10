@@ -22,6 +22,8 @@ class Birds(FactionLogic):
         vizier_columns: Aktuelle Erlass-Spalten mit den Wesiren des Anführers.
     """
 
+    crafting_stations = ("Nest",)
+
     def __init__(self, player: Player) -> None:
         """Erzeugt die Vogel-Logik mit noch ungewähltem Anführer und leerem Erlass."""
         self.leader = ""

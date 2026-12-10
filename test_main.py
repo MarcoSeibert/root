@@ -123,7 +123,7 @@ def test_birds_setup_after_cats() -> None:
     assert birds.warriors == 14
     assert birds.buildings == {"Nest": 6}
     assert logic.leader == "Handwerker"
-    assert logic.vizier_columns == ["Rekrutieren", "Bewegen"]
+    assert logic.vizier_columns == ["rekrutieren", "bewegen"]
     by_id = game.board_state.clearings_by_id
     assert by_id[8].warriors[FactionId.BIRDS] == 6
     assert by_id[8].buildings[FactionId.BIRDS] == {"Nest": 1}
@@ -159,7 +159,7 @@ def test_vagabond_setup_places_pawn_in_forest() -> None:
     game, vagabond = make_solo_game(["2", "3"], "Vagabund")
     logic = vagabond_logic(game)
     assert logic.character == "Arbiter"
-    assert logic.items == ["Stiefel", "Fackel", "Schwert", "Schwert"]
+    assert logic.items == ["stiefel", "fackel", "schwert", "schwert"]
     assert vagabond.warriors == 0
     assert vagabond.buildings == {}
     assert vagabond.tokens == {}
@@ -723,3 +723,38 @@ def test_base_deck_item_effects_use_known_items() -> None:
 
 def test_torch_is_not_in_the_shared_item_supply() -> None:
     assert ItemId.FACKEL not in ITEM_SUPPLY
+
+
+def test_cats_crafting_symbols_after_setup() -> None:
+    game, _, _ = make_game(["1", "5", "10", "1", "5", "10", "1"] + BIRDS_AFTER_CATS)
+    assert cats_logic(game).crafting_symbols(game) == {SuitId.HASE: 1}
+
+
+def test_birds_crafting_symbols_after_setup() -> None:
+    game, _, _ = make_game(["1", "5", "10", "1", "5", "10", "1"] + BIRDS_AFTER_CATS)
+    assert birds_logic(game).crafting_symbols(game) == {SuitId.FUCHS: 1}
+
+
+def test_alliance_crafting_symbols_empty_after_setup() -> None:
+    game, _ = make_solo_game([], "Alliance")
+    assert alliance_logic(game).crafting_symbols(game) == {}
+
+
+def test_alliance_crafts_with_sympathy_tokens() -> None:
+    game, _ = make_solo_game([], "Alliance")
+    clearing = game.board_state.clearings_by_id[3]
+    clearing.add_token(FactionId.ALLIANCE, "Sympathie", from_supply=False)
+    assert alliance_logic(game).crafting_symbols(game) == {SuitId.HASE: 1}
+
+
+def test_crafting_stations_stack_per_clearing() -> None:
+    game = make_empty_game([])
+    clearing = game.board_state.clearings_by_id[8]
+    clearing.add_building(FactionId.CATS, "Werkstatt", 2, from_supply=False)
+    assert cats_logic(game).crafting_symbols(game) == {SuitId.FUCHS: 2}
+
+
+def test_vagabond_crafting_symbols_not_implemented_yet() -> None:
+    game, _ = make_solo_game(["2", "3"], "Vagabond")
+    with pytest.raises(NotImplementedError):
+        vagabond_logic(game).crafting_symbols(game)

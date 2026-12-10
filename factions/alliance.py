@@ -15,6 +15,8 @@ if TYPE_CHECKING:
 class Alliance(FactionLogic):
     """Spiellogik der Waldland-Allianz."""
 
+    crafting_stations = ("Sympathie",)
+
     def set_up(self, game: Game) -> None:
         """Baut die Allianz auf.
 
