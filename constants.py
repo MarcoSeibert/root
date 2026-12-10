@@ -21,6 +21,7 @@ class FactionId(enum.StrEnum):
     VAGABOND = "vagabond"
     LIZARDS = "lizards"
 
+
 # ---------------------------------------------------------------------------
 # Kartenfarben
 # ---------------------------------------------------------------------------
@@ -34,6 +35,20 @@ class SuitId(enum.StrEnum):
     MAUS = "maus"
     VOGEL = "vogel"
     FROSCH = "frosch"
+
+
+class AnyColor:
+    """Platzhalter für das Fragezeichen-Symbol: Kostenfarbe frei wählbar.
+
+    "any" ist keine Farbe, sondern ein Joker, deshalb kein Mitglied von SuitId.
+    Es existiert genau eine Instanz: ANY_COLOR.
+    """
+
+    def __repr__(self) -> str:
+        return "ANY_COLOR"
+
+
+ANY_COLOR = AnyColor()
 
 # ---------------------------------------------------------------------------
 # Logging

@@ -5,6 +5,7 @@ from __future__ import (
 import logging
 import sys
 
+from decks import DECKS
 from game import Game
 from maps import MAPS
 from model import (
@@ -31,5 +32,5 @@ if __name__ == "__main__":
     f2 = Faction.find_by_name("Birds", factions)  # User input
     p1 = Player("Marco", f1, 1)  # User input
     p2 = Player("Mareike", f2, 2)  # User input
-    g = Game([p1, p2], MAPS["autumn"], Deck("Base"))
+    g = Game([p1, p2], MAPS["autumn"], Deck("base", DECKS["base"]))
     g.set_up()

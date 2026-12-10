@@ -15,6 +15,7 @@ from constants import (
     FACTIONS_FILE,
     HOMELAND_NEEDS_BUILDING_SPOT,
     TIE_BREAK_FACTION,
+    AnyColor,
     FactionId,
     SuitId,
 )
@@ -53,14 +54,14 @@ class Card:
     Attributes:
         name: Name der Karte, wie er auf der Karte steht.
         suit: Farbe der Karte.
-        crafting_cost: Farbsymbole, die zum Herstellen nötig sind (leer, falls die Karte
-            nicht herstellbar ist).
+        crafting_cost: Farbsymbole, die zum Herstellen nötig sind (leer, falls die Karte nicht
+            herstellbar ist; ANY_COLOR für ein Fragezeichen-Symbol).
         effect: Effekt-Daten der Karte, wie sie in der JSON-Datei stehen.
     """
 
     name: str
     suit: SuitId
-    crafting_cost: tuple[SuitId, ...] = ()
+    crafting_cost: tuple[SuitId | AnyColor, ...] = ()
     effect: dict[str, Any] = field(default_factory=dict)
 
 

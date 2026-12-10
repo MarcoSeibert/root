@@ -1,9 +1,11 @@
 import logging
+from collections import Counter
 
 import pytest
 
 import main
-from constants import FactionId, SuitId
+from constants import ANY_COLOR, FactionId, SuitId
+from decks import DECKS, card_from_entry, cards_from_entry
 from factions.alliance import Alliance
 from factions.birds import Birds
 from factions.cats import Cats
@@ -594,3 +596,83 @@ def test_cards_with_same_name_and_suit_are_equal() -> None:
     maus_karte = Card("Waldland-Tee", SuitId.MAUS)
     assert card_a == card_b
     assert card_a != maus_karte
+
+
+def test_decks_registry_contains_base_with_54_cards() -> None:
+    cards = DECKS["base"]
+    assert len(cards) == 54
+
+
+def test_base_deck_suit_counts_match_root() -> None:
+    counts = Counter(card.suit for card in DECKS["base"])
+    assert counts == {SuitId.FUCHS: 14, SuitId.VOGEL: 14, SuitId.HASE: 13, SuitId.MAUS: 13}
+
+
+def test_base_deck_names_unique_per_suit() -> None:
+    pairs = {(card.name, card.suit) for card in DECKS["base"]}
+    assert len(pairs) == 42
+
+
+def test_base_deck_special_cards_have_no_crafting_cost() -> None:
+    special = [card for card in DECKS["base"] if card.effect["type"] in ("dominance", "ambush")]
+    assert len(special) == 9
+    assert all(card.crafting_cost == () for card in special)
+
+
+def test_card_from_entry_translates_suit_and_any_cost() -> None:
+    entry = {
+        "name": "Königliches Privileg",
+        "suit": "vogel",
+        "count": 1,
+        "crafting_cost": ["any", "any", "any", "any"],
+        "effect": {"type": "persistent", "ability": "koenigliches_privileg"},
+    }
+    card = card_from_entry(entry)
+    assert card.suit is SuitId.VOGEL
+    assert card.crafting_cost == (ANY_COLOR, ANY_COLOR, ANY_COLOR, ANY_COLOR)
+    assert card.effect == {"type": "persistent", "ability": "koenigliches_privileg"}
+
+
+def test_card_from_entry_without_cost_gives_empty_tuple() -> None:
+    entry = {
+        "name": "Dominanz",
+        "suit": "fuchs",
+        "count": 1,
+        "crafting_cost": None,
+        "effect": {"type": "dominance"},
+    }
+    card = card_from_entry(entry)
+    assert card.crafting_cost == ()
+
+
+def test_card_from_entry_with_unknown_suit_raises() -> None:
+    entry = {
+        "name": "Fälschung",
+        "suit": "lila",
+        "count": 1,
+        "crafting_cost": None,
+        "effect": {"type": "dominance"},
+    }
+    with pytest.raises(ValueError, match="lila"):
+        card_from_entry(entry)
+
+
+def test_cards_from_entry_expands_count() -> None:
+    entry = {
+        "name": "Steuereintreiber",
+        "suit": "fuchs",
+        "count": 3,
+        "crafting_cost": ["fuchs", "hase", "maus"],
+        "effect": {"type": "persistent", "ability": "steuereintreiber"},
+    }
+    cards = cards_from_entry(entry)
+    assert len(cards) == 3
+    assert all(card.name == "Steuereintreiber" for card in cards)
+
+
+def test_base_deck_loads_into_a_playable_deck() -> None:
+    deck = Deck("base", DECKS["base"], seed=7)
+    drawn = [deck.draw() for _ in range(54)]
+    names = Counter(card.name for card in drawn)
+    assert len(deck.cards) == 0
+    assert names["Steuereintreiber"] == 3

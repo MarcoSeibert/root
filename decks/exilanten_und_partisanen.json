@@ -1,4 +1,5 @@
 {
+  "$schema": "./deck.schema.json",
   "name": "exilanten_und_partisanen",
   "shared_deck": [
     {

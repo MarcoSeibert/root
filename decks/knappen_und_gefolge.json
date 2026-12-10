@@ -1,4 +1,5 @@
 {
+  "$schema": "./deck.schema.json",
   "name": "knappen_und_gefolge",
   "shared_deck": [
     {
