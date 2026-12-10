@@ -1,19 +1,529 @@
 {
+  "$schema": "./deck.schema.json",
   "name": "base",
   "shared_deck": [
     {
-      "name": "A visit",
-      "suit": "Fuchs",
+      "name": "Dominanz",
+      "suit": "hase",
+      "count": 1,
+      "crafting_cost": null,
+      "effect": {
+        "type": "dominance"
+      }
+    },
+    {
+      "name": "Armbrust",
+      "suit": "maus",
       "count": 1,
       "crafting_cost": [
-        "Maus",
-        "Maus",
-        "Maus"
+        "fuchs"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "armbrust",
+        "points": 1
+      }
+    },
+    {
+      "name": "Investition",
+      "suit": "maus",
+      "count": 1,
+      "crafting_cost": [
+        "hase",
+        "hase"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "münzen",
+        "points": 3
+      }
+    },
+    {
+      "name": "Brutale Taktik",
+      "suit": "vogel",
+      "count": 2,
+      "crafting_cost": [
+        "fuchs",
+        "fuchs"
       ],
       "effect": {
         "type": "persistent",
-        "item": "",
-        "points": 0
+        "ability": "brutale_taktik"
+      }
+    },
+    {
+      "name": "Codebrecher",
+      "suit": "maus",
+      "count": 2,
+      "crafting_cost": [
+        "maus"
+      ],
+      "effect": {
+        "type": "persistent",
+        "ability": "codebrecher"
+      }
+    },
+    {
+      "name": "Reiseausrüstung",
+      "suit": "maus",
+      "count": 1,
+      "crafting_cost": [
+        "hase"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "stiefel",
+        "points": 1
+      }
+    },
+    {
+      "name": "Armbrust",
+      "suit": "vogel",
+      "count": 1,
+      "crafting_cost": [
+        "fuchs"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "armbrust",
+        "points": 1
+      }
+    },
+    {
+      "name": "Stopp, her damit",
+      "suit": "fuchs",
+      "count": 2,
+      "crafting_cost": [
+        "maus",
+        "maus",
+        "maus"
+      ],
+      "effect": {
+        "type": "persistent",
+        "ability": "stopp_her_damit"
+      }
+    },
+    {
+      "name": "Besser-Buddeln-Bank",
+      "suit": "hase",
+      "count": 2,
+      "crafting_cost": [
+        "hase",
+        "hase"
+      ],
+      "effect": {
+        "type": "persistent",
+        "ability": "besser_buddeln_bank"
+      }
+    },
+    {
+      "name": "Hinterhalt",
+      "suit": "maus",
+      "count": 1,
+      "crafting_cost": null,
+      "effect": {
+        "type": "ambush"
+      }
+    },
+    {
+      "name": "Waffenhändler",
+      "suit": "vogel",
+      "count": 1,
+      "crafting_cost": [
+        "fuchs",
+        "fuchs"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "schwert",
+        "points": 2
+      }
+    },
+    {
+      "name": "Kommandohöhle",
+      "suit": "hase",
+      "count": 2,
+      "crafting_cost": [
+        "hase",
+        "hase"
+      ],
+      "effect": {
+        "type": "persistent",
+        "ability": "kommandohoehle"
+      }
+    },
+    {
+      "name": "Fuchsvolkstahl",
+      "suit": "fuchs",
+      "count": 1,
+      "crafting_cost": [
+        "fuchs",
+        "fuchs"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "schwert",
+        "points": 2
+      }
+    },
+    {
+      "name": "Maus im Sack",
+      "suit": "maus",
+      "count": 1,
+      "crafting_cost": [
+        "maus"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "sack",
+        "points": 1
+      }
+    },
+    {
+      "name": "Hinterhalt",
+      "suit": "hase",
+      "count": 1,
+      "crafting_cost": null,
+      "effect": {
+        "type": "ambush"
+      }
+    },
+    {
+      "name": "Gunst der Hasen",
+      "suit": "hase",
+      "count": 1,
+      "crafting_cost": [
+        "hase",
+        "hase",
+        "hase"
+      ],
+      "effect": {
+        "type": "instant",
+        "ability": "favor"
+      }
+    },
+    {
+      "name": "Kuchenverkauf",
+      "suit": "hase",
+      "count": 1,
+      "crafting_cost": [
+        "hase",
+        "hase"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "münzen",
+        "points": 3
+      }
+    },
+    {
+      "name": "Schmugglerpfad",
+      "suit": "hase",
+      "count": 1,
+      "crafting_cost": [
+        "maus"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "sack",
+        "points": 1
+      }
+    },
+    {
+      "name": "Ein Besuch bei Freunden",
+      "suit": "hase",
+      "count": 1,
+      "crafting_cost": [
+        "hase"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "stiefel",
+        "points": 1
+      }
+    },
+    {
+      "name": "Wurzeltee",
+      "suit": "hase",
+      "count": 1,
+      "crafting_cost": [
+        "maus"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "teekanne",
+        "points": 2
+      }
+    },
+    {
+      "name": "Schuster",
+      "suit": "hase",
+      "count": 2,
+      "crafting_cost": [
+        "hase",
+        "hase"
+      ],
+      "effect": {
+        "type": "persistent",
+        "ability": "schuster"
+      }
+    },
+    {
+      "name": "Kundschafter",
+      "suit": "maus",
+      "count": 2,
+      "crafting_cost": [
+        "maus",
+        "maus"
+      ],
+      "effect": {
+        "type": "persistent",
+        "ability": "kundschafter"
+      }
+    },
+    {
+      "name": "Dominanz",
+      "suit": "maus",
+      "count": 1,
+      "crafting_cost": null,
+      "effect": {
+        "type": "dominance"
+      }
+    },
+    {
+      "name": "Wurzeltee",
+      "suit": "maus",
+      "count": 1,
+      "crafting_cost": [
+        "maus"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "teekanne",
+        "points": 2
+      }
+    },
+    {
+      "name": "Gunst der Mäuse",
+      "suit": "maus",
+      "count": 1,
+      "crafting_cost": [
+        "maus",
+        "maus",
+        "maus"
+      ],
+      "effect": {
+        "type": "instant",
+        "ability": "favor"
+      }
+    },
+    {
+      "name": "Schwert",
+      "suit": "maus",
+      "count": 1,
+      "crafting_cost": [
+        "fuchs",
+        "fuchs"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "schwert",
+        "points": 2
+      }
+    },
+    {
+      "name": "Schutzgeld",
+      "suit": "fuchs",
+      "count": 1,
+      "crafting_cost": [
+        "hase",
+        "hase"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "münzen",
+        "points": 3
+      }
+    },
+    {
+      "name": "Amboss",
+      "suit": "fuchs",
+      "count": 1,
+      "crafting_cost": [
+        "fuchs"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "hammer",
+        "points": 2
+      }
+    },
+    {
+      "name": "Gunst der Füchse",
+      "suit": "fuchs",
+      "count": 1,
+      "crafting_cost": [
+        "fuchs",
+        "fuchs",
+        "fuchs"
+      ],
+      "effect": {
+        "type": "instant",
+        "ability": "favor"
+      }
+    },
+    {
+      "name": "Dominanz",
+      "suit": "fuchs",
+      "count": 1,
+      "crafting_cost": null,
+      "effect": {
+        "type": "dominance"
+      }
+    },
+    {
+      "name": "Gebrauchter Beutel",
+      "suit": "fuchs",
+      "count": 1,
+      "crafting_cost": [
+        "maus"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "sack",
+        "points": 1
+      }
+    },
+    {
+      "name": "Hinterhalt",
+      "suit": "fuchs",
+      "count": 1,
+      "crafting_cost": null,
+      "effect": {
+        "type": "ambush"
+      }
+    },
+    {
+      "name": "Reiseausrüstung",
+      "suit": "fuchs",
+      "count": 1,
+      "crafting_cost": [
+        "hase"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "stiefel",
+        "points": 1
+      }
+    },
+    {
+      "name": "Wurzeltee",
+      "suit": "fuchs",
+      "count": 1,
+      "crafting_cost": [
+        "maus"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "teekanne",
+        "points": 2
+      }
+    },
+    {
+      "name": "Steuereintreiber",
+      "suit": "fuchs",
+      "count": 3,
+      "crafting_cost": [
+        "fuchs",
+        "hase",
+        "maus"
+      ],
+      "effect": {
+        "type": "persistent",
+        "ability": "steuereintreiber"
+      }
+    },
+    {
+      "name": "Pioniere",
+      "suit": "vogel",
+      "count": 2,
+      "crafting_cost": [
+        "maus"
+      ],
+      "effect": {
+        "type": "persistent",
+        "ability": "pioniere"
+      }
+    },
+    {
+      "name": "Wanderbündel",
+      "suit": "vogel",
+      "count": 1,
+      "crafting_cost": [
+        "maus"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "sack",
+        "points": 1
+      }
+    },
+    {
+      "name": "Rüstungsschmiede",
+      "suit": "vogel",
+      "count": 2,
+      "crafting_cost": [
+        "fuchs"
+      ],
+      "effect": {
+        "type": "persistent",
+        "ability": "ruestungsschmiede"
+      }
+    },
+    {
+      "name": "Königliches Privileg",
+      "suit": "vogel",
+      "count": 1,
+      "crafting_cost": [
+        "any",
+        "any",
+        "any",
+        "any"
+      ],
+      "effect": {
+        "type": "persistent",
+        "ability": "koenigliches_privileg"
+      }
+    },
+    {
+      "name": "Hinterhalt",
+      "suit": "vogel",
+      "count": 2,
+      "crafting_cost": null,
+      "effect": {
+        "type": "ambush"
+      }
+    },
+    {
+      "name": "Dominanz",
+      "suit": "vogel",
+      "count": 1,
+      "crafting_cost": null,
+      "effect": {
+        "type": "dominance"
+      }
+    },
+    {
+      "name": "Waldlandläufer",
+      "suit": "vogel",
+      "count": 1,
+      "crafting_cost": [
+        "hase"
+      ],
+      "effect": {
+        "type": "item",
+        "item": "stiefel",
+        "points": 1
       }
     }
   ]
