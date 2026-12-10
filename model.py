@@ -36,6 +36,8 @@ def take_from(container: dict, key: str, amount: int) -> int:
     Returns:
         Anzahl der tatsächlich entfernten Einträge (höchstens `amount`).
     """
+    if amount < 0:
+        raise ValueError(f"Menge darf nicht negativ sein: {amount}")
     if key not in container:
         return 0
     current = container[key]
@@ -224,9 +226,12 @@ class Player:
         """Nimmt Krieger aus dem Vorrat.
 
         Raises:
+            ValueError: Bei negativer Menge
             ValueError: Falls nicht genug Krieger im Vorrat sind.
         """
-        if amount > self.warriors:
+        if amount < 0:
+            raise ValueError(f"Menge darf nicht negativ sein: {amount}")
+        elif amount > self.warriors:
             raise ValueError(
                 f"{self.name}: Nur {self.warriors} Krieger im Vorrat, {amount} benötigt."
             )
@@ -236,8 +241,11 @@ class Player:
         """Nimmt Gebäude des Typs building aus dem Vorrat.
 
         Raises:
+            ValueError: Bei negativer Menge
             ValueError: Falls nicht genug Gebäude dieses Typs im Vorrat sind.
         """
+        if amount < 0:
+            raise ValueError(f"Menge darf nicht negativ sein: {amount}")
         available = self.buildings.get(building, 0)
         if amount > available:
             raise ValueError(
@@ -249,8 +257,11 @@ class Player:
         """Nimmt Plättchen des Typs token aus dem Vorrat.
 
         Raises:
+            ValueError: Bei negativer Menge
             ValueError: Falls nicht genug Plättchen dieses Typs im Vorrat sind.
         """
+        if amount < 0:
+            raise ValueError(f"Menge darf nicht negativ sein: {amount}")
         available = self.tokens.get(token, 0)
         if amount > available:
             raise ValueError(
@@ -324,9 +335,12 @@ class ClearingState:
         werden sie stattdessen neu ins Spiel gebracht, ohne den Vorrat zu verändern.
 
         Raises:
+            ValueError: Bei negativer Menge
             ValueError: Falls der Vorrat nicht ausreicht.
         """
-        if from_supply:
+        if amount < 0:
+            raise ValueError(f"Menge darf nicht negativ sein: {amount}")
+        elif from_supply:
             self.board.supplies[faction].take_warriors(amount)
         self.warriors[faction] = self.warriors.get(faction, 0) + amount
 
@@ -339,9 +353,12 @@ class ClearingState:
         werden sie stattdessen neu ins Spiel gebracht, ohne den Vorrat zu verändern.
 
         Raises:
+            ValueError: Bei negativer Menge
             ValueError: Falls der Vorrat nicht ausreicht.
         """
-        if from_supply:
+        if amount < 0:
+            raise ValueError(f"Menge darf nicht negativ sein: {amount}")
+        elif from_supply:
             self.board.supplies[faction].take_building(building, amount)
         slot = self.buildings.setdefault(faction, {})
         slot[building] = slot.get(building, 0) + amount
@@ -355,9 +372,12 @@ class ClearingState:
         werden sie stattdessen neu ins Spiel gebracht, ohne den Vorrat zu verändern.
 
         Raises:
+            ValueError: Bei negativer Menge
             ValueError: Falls der Vorrat nicht ausreicht.
         """
-        if from_supply:
+        if amount < 0:
+            raise ValueError(f"Menge darf nicht negativ sein: {amount}")
+        elif from_supply:
             self.board.supplies[faction].take_token(token, amount)
         slot = self.tokens.setdefault(faction, {})
         slot[token] = slot.get(token, 0) + amount
@@ -368,8 +388,13 @@ class ClearingState:
         Die Krieger gehen standardmäßig zurück in den Vorrat der Fraktion. Mit `to_supply=False`
         werden sie stattdessen aus dem Spiel entfernt (für künftige Effekte, die dies verlangen).
 
+        Raises:
+            ValueError: Bei negativer Menge
+
         Returns:
             Anzahl der tatsächlich entfernten Krieger (höchstens `amount`)."""
+        if amount < 0:
+            raise ValueError(f"Menge darf nicht negativ sein: {amount}")
         removed = take_from(self.warriors, faction, amount)
         if to_supply and removed:
             self.board.supplies[faction].warriors += removed
@@ -383,8 +408,13 @@ class ClearingState:
         Die Gebäude gehen standardmäßig zurück in den Vorrat der Fraktion. Mit `to_supply=False`
         werden sie stattdessen aus dem Spiel entfernt.
 
+        Raises:
+            ValueError: Bei negativer Menge
+
         Returns:
             Anzahl der tatsächlich entfernten Gebäude (höchstens `amount`)."""
+        if amount < 0:
+            raise ValueError(f"Menge darf nicht negativ sein: {amount}")
         slot = self.buildings.get(faction)
         if slot is None:
             return 0
@@ -404,8 +434,13 @@ class ClearingState:
         Die Plättchen gehen standardmäßig zurück in den Vorrat der Fraktion. Mit
         `to_supply=False` werden sie stattdessen aus dem Spiel entfernt.
 
+        Raises:
+            ValueError: Bei negativer Menge
+
         Returns:
             Anzahl der tatsächlich entfernten Plättchen (höchstens `amount`)."""
+        if amount < 0:
+            raise ValueError(f"Menge darf nicht negativ sein: {amount}")
         slot = self.tokens.get(faction)
         if slot is None:
             return 0

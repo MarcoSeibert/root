@@ -3,6 +3,7 @@ from __future__ import (
 )  # Kompatibilität mit Python < 3.14 (für KI-Assistenz-Umgebungen)
 
 import logging
+from math import inf
 from typing import TYPE_CHECKING
 
 from constants import GAME_SETUP
@@ -54,17 +55,17 @@ class Birds(FactionLogic):
             for cid in enemy_ids:
                 enemy_adjacent |= board.clearings_by_id[cid].neighbor_ids
             with_distance = {
-                cid for cid in options if all(d[cid] >= 3 for d in dist_by_enemy.values())
+                cid for cid in options if all(d.get(cid, inf) >= 3 for d in dist_by_enemy.values())
             }
             if with_distance:
                 options = with_distance
             elif options - enemy_adjacent:
                 options -= enemy_adjacent
                 logger.warning(
-                    "Keine Heimatlichtung mit Abstand 3 möglich. Auswahl aus nicht-angrenzend."
+                    "Keine Heimatlichtung mit Abstand 3 möglich. Auswahl aus nicht-angrenzende."
                 )
             else:
-                logger.warning("Keine nicht-angrenze Heimatlichtung möglich. Freie Platzwahl")
+                logger.warning("Keine nicht-angrenzende Heimatlichtung möglich. Freie Platzwahl")
         homeland_id = game.ask_int("Heimatlichtung", options)
         game.homelands[player.faction.id] = {homeland_id}
         logger.debug("Heimatlichtung gewählt: %s", homeland_id)

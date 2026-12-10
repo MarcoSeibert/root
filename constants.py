@@ -5,7 +5,7 @@ from pathlib import Path
 # Dateien
 # ---------------------------------------------------------------------------
 
-FACTIONS_FILE = Path(__file__).with_name("Factions.json")
+FACTIONS_FILE = Path(__file__).with_name("factions.json")
 
 # ---------------------------------------------------------------------------
 # Fraktionen

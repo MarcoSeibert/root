@@ -1,12 +1,11 @@
 from dataclasses import dataclass
-from typing import Literal
 
-Gemeinschaft = Literal["Fuchs", "Maus", "Hase", "Frosch"]
+from constants import SuitId
 
 
 @dataclass(frozen=True)
 class ClearingInfo:
-    suit: Gemeinschaft
+    suit: SuitId
     spots: int
     ruins: int
 
@@ -39,18 +38,18 @@ autumn_map = Map(
     },
     river={4: {7}, 5: {10}, 7: {4, 11}, 10: {5, 11}, 11: {7, 10}},
     clearings={
-        1: ClearingInfo("Fuchs", spots=1, ruins=0),
-        2: ClearingInfo("Maus", spots=2, ruins=0),
-        3: ClearingInfo("Hase", spots=1, ruins=0),
-        4: ClearingInfo("Hase", spots=1, ruins=0),
-        5: ClearingInfo("Hase", spots=2, ruins=0),
-        6: ClearingInfo("Fuchs", spots=2, ruins=1),
-        7: ClearingInfo("Maus", spots=2, ruins=0),
-        8: ClearingInfo("Fuchs", spots=2, ruins=0),
-        9: ClearingInfo("Maus", spots=2, ruins=0),
-        10: ClearingInfo("Hase", spots=2, ruins=1),
-        11: ClearingInfo("Maus", spots=3, ruins=1),
-        12: ClearingInfo("Fuchs", spots=2, ruins=1),
+        1: ClearingInfo(SuitId.FUCHS, spots=1, ruins=0),
+        2: ClearingInfo(SuitId.MAUS, spots=2, ruins=0),
+        3: ClearingInfo(SuitId.HASE, spots=1, ruins=0),
+        4: ClearingInfo(SuitId.HASE, spots=1, ruins=0),
+        5: ClearingInfo(SuitId.HASE, spots=2, ruins=0),
+        6: ClearingInfo(SuitId.FUCHS, spots=2, ruins=1),
+        7: ClearingInfo(SuitId.MAUS, spots=2, ruins=0),
+        8: ClearingInfo(SuitId.FUCHS, spots=2, ruins=0),
+        9: ClearingInfo(SuitId.MAUS, spots=2, ruins=0),
+        10: ClearingInfo(SuitId.HASE, spots=2, ruins=1),
+        11: ClearingInfo(SuitId.MAUS, spots=3, ruins=1),
+        12: ClearingInfo(SuitId.FUCHS, spots=2, ruins=1),
     },
     forest_links={
         "A": {1, 2, 5, 10},
