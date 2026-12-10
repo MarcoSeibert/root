@@ -49,7 +49,7 @@ def take_from(container: dict, key: str, amount: int) -> int:
     return removed
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Card:
     """Repräsentiert eine einzelne Karte aus einem Kartenspiel.
 
