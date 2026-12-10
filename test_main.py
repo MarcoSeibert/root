@@ -4,7 +4,7 @@ from collections import Counter
 import pytest
 
 import main
-from constants import ANY_COLOR, FactionId, SuitId
+from constants import ANY_COLOR, FactionId, ItemId, SuitId
 from decks import DECKS, card_from_entry, cards_from_entry
 from factions.alliance import Alliance
 from factions.birds import Birds
@@ -12,7 +12,7 @@ from factions.cats import Cats
 from factions.vagabond import Vagabond
 from game import Game
 from maps import MAPS
-from model import Card, ClearingState, Deck, Faction, Player
+from model import Card, ClearingState, Deck, Faction, Player, take_from
 
 main.configure_logging(logging.WARNING)  # Tests sollen still bleiben
 
@@ -684,3 +684,37 @@ def test_base_deck_loads_into_a_playable_deck() -> None:
     names = Counter(card.name for card in drawn)
     assert len(deck.cards) == 0
     assert names["Steuereintreiber"] == 3
+
+def test_item_supply_matches_root() -> None:
+    game = make_empty_game([])
+    assert game.board_state.item_supply == {
+        ItemId.SACK: 2,
+        ItemId.STIEFEL: 2,
+        ItemId.ARMBRUST: 1,
+        ItemId.HAMMER: 1,
+        ItemId.SCHWERT: 2,
+        ItemId.TEEKANNE: 2,
+        ItemId.MUENZEN: 2,
+    }
+
+
+def test_each_board_gets_its_own_item_supply() -> None:
+    game_a = make_empty_game([])
+    game_b = make_empty_game([])
+    take_from(game_a.board_state.item_supply, ItemId.SACK, 2)
+    assert ItemId.SACK not in game_a.board_state.item_supply
+    assert game_b.board_state.item_supply[ItemId.SACK] == 2
+
+
+def test_base_deck_item_effects_use_known_items() -> None:
+    items = {card.effect["item"] for card in DECKS["base"] if card.effect["type"] == "item"}
+    expected = {
+        ItemId.SACK,
+        ItemId.STIEFEL,
+        ItemId.ARMBRUST,
+        ItemId.HAMMER,
+        ItemId.SCHWERT,
+        ItemId.TEEKANNE,
+        ItemId.MUENZEN,
+    }
+    assert items == expected

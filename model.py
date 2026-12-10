@@ -14,9 +14,11 @@ from constants import (
     AUTOMATIC_RULER,
     FACTIONS_FILE,
     HOMELAND_NEEDS_BUILDING_SPOT,
+    ITEM_SUPPLY,
     TIE_BREAK_FACTION,
     AnyColor,
     FactionId,
+    ItemId,
     SuitId,
 )
 from maps import ClearingInfo, Map
@@ -600,20 +602,7 @@ class BoardState:
         self.forests_by_id = {f.id: f for f in self.forests}
 
         self.supplies: dict[FactionId, Player] = {}
-        self.item_supply: list[str] = [
-            "sack",
-            "sack",
-            "stiefel",
-            "stiefel",
-            "armbrust",
-            "hammer",
-            "schwert",
-            "schwert",
-            "teekanne",
-            "teekanne",
-            "münzen",
-            "münzen",
-        ]
+        self.item_supply: dict[ItemId, int] = dict(ITEM_SUPPLY)
 
     def distances_from(self, start: int) -> dict[int, int]:
         """Berechnet die Entfernung von einer Lichtung zu allen erreichbaren Lichtungen.

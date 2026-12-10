@@ -50,6 +50,25 @@ class AnyColor:
 
 ANY_COLOR = AnyColor()
 
+
+# ---------------------------------------------------------------------------
+# Gegenstände
+# ---------------------------------------------------------------------------
+
+
+class ItemId(enum.StrEnum):
+    """Zählt alle Gegenstände auf."""
+
+    SACK = "sack"
+    STIEFEL = "stiefel"
+    ARMBRUST = "armbrust"
+    HAMMER = "hammer"
+    SCHWERT = "schwert"
+    TEEKANNE = "teekanne"
+    MUENZEN = "münzen"
+    FACKEL = "fackel"
+
+
 # ---------------------------------------------------------------------------
 # Logging
 # ---------------------------------------------------------------------------
@@ -67,6 +86,17 @@ CAT_HOMELAND_COUNT = 3
 # Fraktionen, deren Aufbau ein Gebäude auf der Heimatlichtung platziert
 HOMELAND_NEEDS_BUILDING_SPOT: frozenset[FactionId] = frozenset({FactionId.CATS, FactionId.BIRDS})
 
+# Zusammensetzung des gemeinsamen Gegenstandsvorrats. Hergestellte Gegenstände
+# wandern zu den Fraktionen und kehren nie in den Vorrat zurück.
+ITEM_SUPPLY: dict[ItemId, int] = {
+    ItemId.SACK: 2,
+    ItemId.STIEFEL: 2,
+    ItemId.ARMBRUST: 1,
+    ItemId.HAMMER: 1,
+    ItemId.SCHWERT: 2,
+    ItemId.TEEKANNE: 2,
+    ItemId.MUENZEN: 2,
+}
 # ---------------------------------------------------------------------------
 # Herrschaftsregeln
 # ---------------------------------------------------------------------------
