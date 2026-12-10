@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 class Cats(FactionLogic):
     """Spiellogik der Marquise de Katz."""
 
-    crafting_stations = ("Werkstatt",)
+    crafting_pieces = ("Werkstatt",)
 
     @staticmethod
     def _homeland_candidates(game: Game, chosen: list[int], available: set[int]) -> set[int]:
