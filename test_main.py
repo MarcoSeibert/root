@@ -4,7 +4,7 @@ from collections import Counter
 import pytest
 
 import main
-from constants import ANY_COLOR, FactionId, ItemId, SuitId
+from constants import ANY_COLOR, ITEM_SUPPLY, FactionId, ItemId, SuitId
 from decks import DECKS, card_from_entry, cards_from_entry
 from factions.alliance import Alliance
 from factions.birds import Birds
@@ -685,6 +685,7 @@ def test_base_deck_loads_into_a_playable_deck() -> None:
     assert len(deck.cards) == 0
     assert names["Steuereintreiber"] == 3
 
+
 def test_item_supply_matches_root() -> None:
     game = make_empty_game([])
     assert game.board_state.item_supply == {
@@ -718,3 +719,7 @@ def test_base_deck_item_effects_use_known_items() -> None:
         ItemId.MUENZEN,
     }
     assert items == expected
+
+
+def test_torch_is_not_in_the_shared_item_supply() -> None:
+    assert ItemId.FACKEL not in ITEM_SUPPLY

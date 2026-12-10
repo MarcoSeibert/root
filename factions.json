@@ -28,26 +28,26 @@
       "faction_cards": {
         "Handwerker": {
           "Wesir": [
-            "Rekrutieren",
-            "Bewegen"
+            "rekrutieren",
+            "bewegen"
           ]
         },
         "Charismatiker": {
           "Wesir": [
-            "Rekrutieren",
-            "Kämpfen"
+            "rekrutieren",
+            "kämpfen"
           ]
         },
         "Feldherr": {
           "Wesir": [
-            "Bewegen",
-            "Kämpfen"
+            "bewegen",
+            "kämpfen"
           ]
         },
         "Despot": {
           "Wesir": [
-            "Bewegen",
-            "Bauen"
+            "bewegen",
+            "bauen"
           ]
         }
       }
@@ -80,72 +80,72 @@
         "Charakterkarten": {
           "Adventurer": {
             "Ausrüstung": [
-              "Stiefel",
-              "Fackel",
-              "Hammer"
+              "stiefel",
+              "fackel",
+              "hammer"
             ]
           },
           "Arbiter": {
             "Ausrüstung": [
-              "Stiefel",
-              "Fackel",
-              "Schwert",
-              "Schwert"
+              "stiefel",
+              "fackel",
+              "schwert",
+              "schwert"
             ]
           },
           "Harrier": {
             "Ausrüstung": [
-              "Münzen",
-              "Fackel",
-              "Armbrust",
-              "Schwert"
+              "münzen",
+              "fackel",
+              "armbrust",
+              "schwert"
             ]
           },
           "Ranger": {
             "Ausrüstung": [
-              "Stiefel",
-              "Fackel",
-              "Armbrust",
-              "Schwert"
+              "stiefel",
+              "fackel",
+              "armbrust",
+              "schwert"
             ]
           },
           "Ronin": {
             "Ausrüstung": [
-              "Stiefel",
-              "Stiefel",
-              "Fackel",
-              "Schwert"
+              "stiefel",
+              "stiefel",
+              "fackel",
+              "schwert"
             ]
           },
           "Scoundrel": {
             "Ausrüstung": [
-              "Stiefel",
-              "Stiefel",
-              "Fackel",
-              "Armbrust"
+              "stiefel",
+              "stiefel",
+              "fackel",
+              "armbrust"
             ]
           },
           "Thief": {
             "Ausrüstung": [
-              "Stiefel",
-              "Fackel",
-              "Teekanne",
-              "Schwert"
+              "stiefel",
+              "fackel",
+              "teekanne",
+              "schwert"
             ]
           },
           "Tinker": {
             "Ausrüstung": [
-              "Stiefel",
-              "Fackel",
-              "Sack",
-              "Hammer"
+              "stiefel",
+              "fackel",
+              "sack",
+              "hammer"
             ]
           },
           "Vagrant": {
             "Ausrüstung": [
-              "Münzen",
-              "Fackel",
-              "Stiefel"
+              "münzen",
+              "fackel",
+              "stiefel"
             ]
           }
         }
