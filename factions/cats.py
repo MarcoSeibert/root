@@ -131,7 +131,8 @@ class Cats(FactionLogic):
                 keep_options -= enemy_adjacent
             else:
                 logger.warning(
-                    "Kein Platz für die Festung ohne angrenzende, gegnerische Heimatlichtung. Freie Platzwahl."
+                    "Kein Platz für die Festung ohne angrenzende, gegnerische Heimatlichtung."
+                    "Freie Platzwahl."
                 )
         keep_id = game.ask_int("Lichtung für die Festung", keep_options)
         keep = board.clearings_by_id[keep_id]

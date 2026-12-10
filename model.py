@@ -49,7 +49,7 @@ def take_from(container: dict, key: str, amount: int) -> int:
     return removed
 
 
-@dataclass(frozen=True, eq=False)
+@dataclass(frozen=True)
 class Card:
     """Repräsentiert eine einzelne Karte aus einem Kartenspiel.
 
@@ -64,7 +64,7 @@ class Card:
     name: str
     suit: SuitId
     crafting_cost: tuple[SuitId | AnyColor, ...] = ()
-    effect: dict[str, Any] = field(default_factory=dict)
+    effect: dict[str, Any] = field(default_factory=dict, compare=False)
 
 
 class Deck:
@@ -272,8 +272,8 @@ class Player:
 
 @dataclass
 class ClearingState:
-    """Zeigt den veränderlichen Zustand der Lichtung im Spiel, im Gegensatz zu ClearingInfo für die
-    statischen Kartendaten.
+    """Zeigt den veränderlichen Zustand der Lichtung im Spiel, im Gegensatz zu ClearingInfo für
+    die statischen Kartendaten.
 
     Attributes:
         id: Numerische ID der Lichtung.
@@ -301,7 +301,7 @@ class ClearingState:
         return self.board.map.clearings[self.id]
 
     @property
-    def suit(self) -> str:
+    def suit(self) -> SuitId:
         """Gemeinschaft (Farbe) der Lichtung."""
         return self.map_info.suit
 
