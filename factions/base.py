@@ -1,13 +1,7 @@
 from __future__ import annotations
 
 from constants import BuildingId, SuitId, TokenId
-from model import BoardState, Player
-
-
-class Game:
-    # TODO (elsewhere)
-    def __init__(self, board_state: BoardState) -> None:
-        self.board_state = board_state
+from model import Game, Player
 
 
 class FactionLogic:

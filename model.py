@@ -297,3 +297,9 @@ class BoardState:
 
         self.supplies: dict[FactionId, Player] = {}
         self.item_supply: dict[ItemId, int] = dict(ITEM_SUPPLY)
+
+
+class Game:
+    # TODO (elsewhere)
+    def __init__(self, board_state: BoardState) -> None:
+        self.board_state = board_state
