@@ -1,10 +1,12 @@
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QMainWindow,
+    QPushButton,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -14,11 +16,13 @@ from model import Faction
 
 class SetUpWindow(QMainWindow):
     player_count = Signal(int)
+    faction_selected = Signal(QLabel, QComboBox)
 
-    def __init__(self) -> None:
+    def __init__(self, nr_of_factions: int) -> None:
         super().__init__()
 
         self.setWindowTitle("Root Set-up")
+        self.setFixedSize(QSize(500, 550))
 
         layout = QVBoxLayout()
 
@@ -36,38 +40,46 @@ class SetUpWindow(QMainWindow):
         prompt.setFont(font)
         prompt.setAlignment(Qt.AlignmentFlag.AlignHCenter)
 
-        self.enter_box = QLineEdit()
+        self.enter_box = QSpinBox()
         layout.addWidget(self.enter_box)
         font = self.enter_box.font()
         font.setPointSize(15)
         self.enter_box.setFont(font)
         self.enter_box.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        self.enter_box.setMaxLength(1)
+        self.enter_box.setRange(1, nr_of_factions)
 
         self.players_widget = QWidget()
         self.players_layout = QVBoxLayout(self.players_widget)
         layout.addWidget(self.players_widget)
+        layout.addStretch(1)
+
+        self.start_button = QPushButton("Start!")
+        layout.addWidget(self.start_button)
 
         central_widget = QWidget()
         central_widget.setLayout(layout)
         self.setCentralWidget(central_widget)
 
-    def get_player_count(self) -> int | None:
-        text = self.enter_box.text().strip()
-        if text.isdigit():
-            return int(text)
-        return None
-
     def add_player_row(self, index: int, faction_list: list[Faction]) -> None:
         row = QWidget()
-        row_layout = QHBoxLayout()
+        row_layout = QHBoxLayout(row)
+
+        thumb = QLabel()
+
         name = QLineEdit()
         name.setPlaceholderText(f"Spieler {index + 1} – Name")
+
         faction = QComboBox()
+        faction.currentIndexChanged.connect(
+            lambda _, r_thumb=thumb, r_combo=faction: self.faction_selected.emit(r_thumb, r_combo)
+        )
         for fac in faction_list:
             faction.addItem(fac.name_deu)
+
+        row_layout.addWidget(thumb)
         row_layout.addWidget(name)
         row_layout.addWidget(faction)
+
         self.players_layout.addWidget(row)
 
     def clear_player_rows(self) -> None:

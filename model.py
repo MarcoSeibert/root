@@ -106,6 +106,7 @@ class Faction:
         buildings: Art und Gesamtanzahl der Gebäude.
         tokens: Art und Gesamtanzahl der Plättchen.
         faction_cards: Karten dieser Fraktion, Schlüssel ist der Kartenname.
+        thumb_path: Pfad zum Thumbnail
     """
 
     id: FactionId
@@ -115,6 +116,7 @@ class Faction:
     buildings: dict[BuildingId, int] = field(default_factory=dict)
     tokens: dict[TokenId, int] = field(default_factory=dict)
     faction_cards: dict[str, dict] = field(default_factory=dict)
+    thumb_path: str = ""
 
     @classmethod
     def from_dict(cls, d: dict) -> Faction:
@@ -134,6 +136,7 @@ class Faction:
             buildings={BuildingId(k): v for k, v in (d.get("buildings") or {}).items()},
             tokens={TokenId(k): v for k, v in (d.get("tokens") or {}).items()},
             faction_cards=d.get("faction_cards") or {},
+            thumb_path=d.get("thumb_path", ""),
         )
 
     @classmethod

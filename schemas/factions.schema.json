@@ -30,7 +30,8 @@
         "number_of_warriors",
         "buildings",
         "tokens",
-        "faction_cards"
+        "faction_cards",
+        "thumb_path"
       ],
       "properties": {
         "id": {
@@ -75,6 +76,9 @@
               }
             }
           ]
+        },
+        "thumb_path": {
+          "type": "string"
         }
       }
     },

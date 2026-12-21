@@ -15,7 +15,8 @@
         "holz": 8,
         "festung": 1
       },
-      "faction_cards": {}
+      "faction_cards": {},
+      "thumb_path": "images/Factions/Marquise de Cat/Reputation Marker.png"
     },
     {
       "id": "birds",
@@ -51,7 +52,8 @@
             "bauen"
           ]
         }
-      }
+      },
+      "thumb_path": "images/Factions/Eyrie Dynasties/Reputation Marker.png"
     },
     {
       "id": "alliance",
@@ -66,7 +68,8 @@
       "tokens": {
         "sympathie": 10
       },
-      "faction_cards": {}
+      "faction_cards": {},
+      "thumb_path": "images/Factions/Woodland Alliance/Reputation Marker.png"
     },
     {
       "id": "vagabond",
@@ -152,7 +155,8 @@
             ]
           }
         }
-      }
+      },
+      "thumb_path": "images/Factions/Vagabond/Reputation Marker.png"
     }
   ]
 }
