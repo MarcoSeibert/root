@@ -1,14 +1,15 @@
-from __future__ import (
-    annotations,
-)  # Kompatibilität mit Python < 3.14 (für KI-Assistenz-Umgebungen)
+from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from dataclasses import dataclass
 
-from constants import SuitId
-from model import Player
+from constants import BuildingId, SuitId, TokenId
+from model import BoardState, Player
 
-if TYPE_CHECKING:
-    from game import Game
+
+class Game:
+    # TODO (elsewhere)
+    def __init__(self, board_state: BoardState) -> None:
+        self.board_state = board_state
 
 
 class FactionLogic:
@@ -62,3 +63,54 @@ class FactionLogic:
             if count:
                 symbols[clearing.suit] = symbols.get(clearing.suit, 0) + count
         return symbols
+
+    @dataclass(frozen=True)
+    class Move:
+        player: Player
+        start: int
+        goal: int
+        count: int
+
+    @dataclass(frozen=True)
+    class Battle:
+        player: Player
+        clearing: int
+        defender: Player
+
+    @dataclass(frozen=True)
+    class Recruit:
+        player: Player
+        clearing: int
+        count: int
+
+    @dataclass(frozen=True)
+    class Build:
+        player: Player
+        clearing: int
+        building: BuildingId
+
+    @dataclass(frozen=True)
+    class PlaceToken:
+        player: Player
+        clearing: int
+        token: TokenId
+
+    @dataclass(frozen=True)
+    class Craft:
+        player: Player
+        card: str
+
+    @dataclass(frozen=True)
+    class DrawCard:
+        player: Player
+
+    @dataclass(frozen=True)
+    class DiscardCard:
+        player: Player
+        card: str
+
+    @dataclass(frozen=True)
+    class RemoveFromBoard:
+        player: Player
+        clearing: int
+        thing: BuildingId | TokenId | int  # Building/Token/Warriors

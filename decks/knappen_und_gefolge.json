@@ -1,7 +1,7 @@
 {
-  "$schema": "./deck.schema.json",
+  "$schema": "../schemas/deck.schema.json",
   "name": "knappen_und_gefolge",
-  "shared_deck": [
+  "deck": [
     {
       "name": "",
       "suit": "",

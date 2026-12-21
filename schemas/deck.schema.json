@@ -1,26 +1,25 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Root-Kartenspiel",
-  "description": "Struktur einer gemeinsamen Deck-Datei, z.B. decks/base.json.",
+  "title": "Root-Kartendeck",
+  "description": "Struktur eines Decks",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "name",
-    "shared_deck"
+    "deck"
   ],
   "properties": {
     "$schema": {
-      "type": "string",
-      "description": "Verweis auf dieses Schema; ermöglicht PyCharm die Prüfung."
+      "type": "string"
     },
     "name": {
       "type": "string",
       "minLength": 1,
-      "description": "Identität des Decks, z.B. base. Muss pro Datei eindeutig sein."
+      "description": "Name des Decks"
     },
-    "shared_deck": {
+    "deck": {
       "type": "array",
-      "description": "Liste aller eindeutigen Karten; Mehrfachkopien nur einmal aufführen.",
+      "description": "Liste aller Karten.",
       "items": {
         "$ref": "#/definitions/karte"
       }
@@ -47,7 +46,7 @@
         "frosch",
         "any"
       ],
-      "description": "Farbe eines Kosten-Symbols; any bedeutet Farbe frei wählbar (Fragezeichen-Symbol, z.B. Königliches Privileg)."
+      "description": "Farbe eines Kosten-Symbols; any bedeutet Farbe frei wählbar."
     },
     "karte": {
       "type": "object",
@@ -63,7 +62,7 @@
         "name": {
           "type": "string",
           "minLength": 1,
-          "description": "Deutscher Kartenname; später zugleich Schlüssel für das Kartenbild."
+          "description": "Kartenname"
         },
         "suit": {
           "$ref": "#/definitions/farbe"
@@ -71,7 +70,7 @@
         "count": {
           "type": "integer",
           "minimum": 1,
-          "description": "Anzahl der Kopien dieser Karte im Deck."
+          "description": "Anzahl dieser Karte im Deck."
         },
         "crafting_cost": {
           "oneOf": [
@@ -86,7 +85,7 @@
               }
             }
           ],
-          "description": "Kosten-Farbsymbole; null bei Dominanz- und Hinterhalt-Karten."
+          "description": "Kosten-Farbsymbole"
         },
         "effect": {
           "$ref": "#/definitions/effekt"
@@ -192,7 +191,7 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^[a-z][a-z_]*$",
-            "description": "Schlüssel der Python-Fähigkeit, in Kleinbuchstaben mit Unterstrichen."
+            "description": "Schlüssel der Python-Fähigkeit"
           }
         }
       }

@@ -8,7 +8,7 @@ from pathlib import Path
 FACTIONS_FILE = Path(__file__).with_name("factions.json")
 
 # ---------------------------------------------------------------------------
-# Fraktionen
+# Aufzählungen
 # ---------------------------------------------------------------------------
 
 
@@ -19,12 +19,6 @@ class FactionId(enum.StrEnum):
     BIRDS = "birds"
     ALLIANCE = "alliance"
     VAGABOND = "vagabond"
-    LIZARDS = "lizards"
-
-
-# ---------------------------------------------------------------------------
-# Kartenfarben
-# ---------------------------------------------------------------------------
 
 
 class SuitId(enum.StrEnum):
@@ -51,11 +45,6 @@ class AnyColor:
 ANY_COLOR = AnyColor()
 
 
-# ---------------------------------------------------------------------------
-# Gegenstände
-# ---------------------------------------------------------------------------
-
-
 class ItemId(enum.StrEnum):
     """Zählt alle Gegenstände auf."""
 
@@ -69,25 +58,33 @@ class ItemId(enum.StrEnum):
     FACKEL = "fackel"
 
 
-# ---------------------------------------------------------------------------
-# Logging
-# ---------------------------------------------------------------------------
+class BuildingId(enum.StrEnum):
+    """Zählt alle Gebäude auf."""
 
-# Name des Setup-Loggers
-GAME_SETUP = "game.setup"
+    SAGEMUEHLE = "sagemühle"
+    REKRUTIERER = "rekrutierer"
+    WERKSTATT = "werkstatt"
+    NEST = "nest"
+    MAUSSTUETZPUNKT = "mausstützpunkt"
+    FUCHSSTUETZPUNKT = "fuchsstützpunkt"
+    HASENSTUETZPUNKT = "hasenstützpunkt"
+    MAUSGARTEN = "mausgarten"
+    FUCHSGARTEN = "fuchsgarten"
+    HASENGARTEN = "hasengarten"
+
+
+class TokenId(enum.StrEnum):
+    """Zählt alle Plättchen auf."""
+
+    FESTUNG = "festung"
+    HOLZ = "holz"
+    SYMPATHIE = "sympathie"
+
 
 # ---------------------------------------------------------------------------
 # Spielkonstanten
 # ---------------------------------------------------------------------------
 
-# Anzahl der Heimatlichtungen der Katzen
-CAT_HOMELAND_COUNT = 3
-
-# Fraktionen, deren Aufbau ein Gebäude auf der Heimatlichtung platziert
-HOMELAND_NEEDS_BUILDING_SPOT: frozenset[FactionId] = frozenset({FactionId.CATS, FactionId.BIRDS})
-
-# Zusammensetzung des gemeinsamen Gegenstandsvorrats. Hergestellte Gegenstände
-# wandern zu den Fraktionen und kehren nie in den Vorrat zurück.
 ITEM_SUPPLY: dict[ItemId, int] = {
     ItemId.SACK: 2,
     ItemId.STIEFEL: 2,
@@ -97,11 +94,3 @@ ITEM_SUPPLY: dict[ItemId, int] = {
     ItemId.TEEKANNE: 2,
     ItemId.MUENZEN: 2,
 }
-# ---------------------------------------------------------------------------
-# Herrschaftsregeln
-# ---------------------------------------------------------------------------
-
-# Herrscht immer
-AUTOMATIC_RULER = FactionId.LIZARDS
-# Herrscht bei Gleichstand
-TIE_BREAK_FACTION = FactionId.BIRDS

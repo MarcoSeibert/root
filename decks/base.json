@@ -1,7 +1,7 @@
 {
-  "$schema": "./deck.schema.json",
+  "$schema": "../schemas/deck.schema.json",
   "name": "base",
-  "shared_deck": [
+  "deck": [
     {
       "name": "Dominanz",
       "suit": "hase",
@@ -199,7 +199,7 @@
       ],
       "effect": {
         "type": "instant",
-        "ability": "favor"
+        "ability": "gunst"
       }
     },
     {
@@ -314,7 +314,7 @@
       ],
       "effect": {
         "type": "instant",
-        "ability": "favor"
+        "ability": "gunst"
       }
     },
     {
@@ -369,7 +369,7 @@
       ],
       "effect": {
         "type": "instant",
-        "ability": "favor"
+        "ability": "gunst"
       }
     },
     {

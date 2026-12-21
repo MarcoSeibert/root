@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Root-Fraktionen",
+  "description": "Struktur der Fraktionen",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "factions"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "factions": {
+      "type": "array",
+      "description": "Liste aller Fraktionen",
+      "items": {
+        "$ref": "#/definitions/faction"
+      }
+    }
+  },
+  "definitions": {
+    "faction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name_deu",
+        "name_eng",
+        "number_of_warriors",
+        "buildings",
+        "tokens",
+        "faction_cards"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Eindeutiger Bezeichner der Fraktion"
+        },
+        "name_deu": {
+          "type": "string"
+        },
+        "name_eng": {
+          "type": "string"
+        },
+        "number_of_warriors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "buildings": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/counting_map"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tokens": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/counting_map"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "faction_cards": {
+          "oneOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "counting_map": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}
