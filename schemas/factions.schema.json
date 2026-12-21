@@ -48,32 +48,31 @@
           "minimum": 0
         },
         "buildings": {
-          "oneOf": [
-            {
-              "$ref": "#/definitions/counting_map"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/definitions/counting_map"
         },
         "tokens": {
-          "oneOf": [
-            {
-              "$ref": "#/definitions/counting_map"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/definitions/counting_map"
         },
         "faction_cards": {
           "oneOf": [
             {
-              "type": "object"
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "anzahl"
+              ],
+              "properties": {
+                "anzahl": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
             },
             {
-              "type": "null"
+              "type": "object",
+              "additionalProperties": {
+                "type": "object"
+              }
             }
           ]
         }

@@ -7,15 +7,15 @@
       "name_eng": "Marquise de Cat",
       "number_of_warriors": 25,
       "buildings": {
-        "Sägemühle": 6,
-        "Werkstatt": 6,
-        "Rekrutierer": 6
+        "sägemühle": 6,
+        "werkstatt": 6,
+        "rekrutierer": 6
       },
       "tokens": {
-        "Holz": 8,
-        "Festung": 1
+        "holz": 8,
+        "festung": 1
       },
-      "faction_cards": null
+      "faction_cards": {}
     },
     {
       "id": "birds",
@@ -25,28 +25,28 @@
       "buildings": {
         "Nest": 7
       },
-      "tokens": null,
+      "tokens": {},
       "faction_cards": {
-        "Handwerker": {
-          "Wesir": [
+        "handwerker": {
+          "wesir": [
             "rekrutieren",
             "bewegen"
           ]
         },
-        "Charismatiker": {
-          "Wesir": [
+        "charismatiker": {
+          "wesir": [
             "rekrutieren",
             "kämpfen"
           ]
         },
-        "Feldherr": {
-          "Wesir": [
+        "feldherr": {
+          "wesir": [
             "bewegen",
             "kämpfen"
           ]
         },
-        "Despot": {
-          "Wesir": [
+        "despot": {
+          "wesir": [
             "bewegen",
             "bauen"
           ]
@@ -59,14 +59,14 @@
       "name_eng": "Woodland Alliance",
       "number_of_warriors": 10,
       "buildings": {
-        "Mausstützpunkt": 1,
-        "Hasenstützpunkt": 1,
-        "Fuchsstützpunkt": 1
+        "mausstützpunkt": 1,
+        "hasenstützpunkt": 1,
+        "fuchsstützpunkt": 1
       },
       "tokens": {
-        "Sympathie": 10
+        "sympathie": 10
       },
-      "faction_cards": null
+      "faction_cards": {}
     },
     {
       "id": "vagabond",
@@ -74,76 +74,78 @@
       "name_deu": "Vagabund",
       "name_eng": "Vagabond",
       "number_of_warriors": 0,
-      "buildings": null,
-      "tokens": null,
+      "buildings": {},
+      "tokens": {},
       "faction_cards": {
-        "Aufgabenkarten": 15,
-        "Charakterkarten": {
-          "Adventurer": {
-            "Ausrüstung": [
+        "aufgabenkarten": {
+          "anzahl": 15
+        },
+        "charakterkarten": {
+          "adventurer": {
+            "ausrüstung": [
               "stiefel",
               "fackel",
               "hammer"
             ]
           },
-          "Arbiter": {
-            "Ausrüstung": [
+          "arbiter": {
+            "ausrüstung": [
               "stiefel",
               "fackel",
               "schwert",
               "schwert"
             ]
           },
-          "Harrier": {
-            "Ausrüstung": [
+          "harrier": {
+            "ausrüstung": [
               "münzen",
               "fackel",
               "armbrust",
               "schwert"
             ]
           },
-          "Ranger": {
-            "Ausrüstung": [
+          "ranger": {
+            "ausrüstung": [
               "stiefel",
               "fackel",
               "armbrust",
               "schwert"
             ]
           },
-          "Ronin": {
-            "Ausrüstung": [
+          "ronin": {
+            "ausrüstung": [
               "stiefel",
               "stiefel",
               "fackel",
               "schwert"
             ]
           },
-          "Scoundrel": {
-            "Ausrüstung": [
+          "scoundrel": {
+            "ausrüstung": [
               "stiefel",
               "stiefel",
               "fackel",
               "armbrust"
             ]
           },
-          "Thief": {
-            "Ausrüstung": [
+          "thief": {
+            "ausrüstung": [
               "stiefel",
               "fackel",
               "teekanne",
               "schwert"
             ]
           },
-          "Tinker": {
-            "Ausrüstung": [
+          "tinker": {
+            "ausrüstung": [
               "stiefel",
               "fackel",
               "sack",
               "hammer"
             ]
           },
-          "Vagrant": {
-            "Ausrüstung": [
+          "vagrant": {
+            "ausrüstung": [
               "münzen",
               "fackel",
               "stiefel"

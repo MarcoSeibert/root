@@ -61,7 +61,7 @@ class ItemId(enum.StrEnum):
 class BuildingId(enum.StrEnum):
     """Zählt alle Gebäude auf."""
 
-    SAGEMUEHLE = "sagemühle"
+    SAEGEMUEHLE = "sägemühle"
     REKRUTIERER = "rekrutierer"
     WERKSTATT = "werkstatt"
     NEST = "nest"
