@@ -23,7 +23,7 @@
       "name_eng": "Eyrie Dynasties",
       "number_of_warriors": 20,
       "buildings": {
-        "Nest": 7
+        "nest": 7
       },
       "tokens": {},
       "faction_cards": {
