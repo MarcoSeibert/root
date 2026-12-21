@@ -1,12 +1,11 @@
 from dataclasses import dataclass
 
-from constants import BuildingId, TokenId
-from model import Player
+from constants import BuildingId, FactionId, TokenId
 
 
 @dataclass(frozen=True)
 class Move:
-    player: Player
+    player: FactionId
     start: int
     goal: int
     count: int
@@ -14,51 +13,65 @@ class Move:
 
 @dataclass(frozen=True)
 class Battle:
-    player: Player
+    player: FactionId
     clearing: int
-    defender: Player
+    defender: FactionId
 
 
 @dataclass(frozen=True)
 class Recruit:
-    player: Player
+    player: FactionId
     clearing: int
     count: int
 
 
 @dataclass(frozen=True)
 class Build:
-    player: Player
+    player: FactionId
     clearing: int
     building: BuildingId
 
 
 @dataclass(frozen=True)
 class PlaceToken:
-    player: Player
+    player: FactionId
     clearing: int
     token: TokenId
 
 
 @dataclass(frozen=True)
 class Craft:
-    player: Player
+    player: FactionId
     card: str
 
 
 @dataclass(frozen=True)
 class DrawCard:
-    player: Player
+    player: FactionId
 
 
 @dataclass(frozen=True)
 class DiscardCard:
-    player: Player
+    player: FactionId
     card: str
 
 
 @dataclass(frozen=True)
-class RemoveFromBoard:
-    player: Player
+class RemoveWarriorFromBoard:
+    player: FactionId
     clearing: int
-    thing: BuildingId | TokenId | int  # Building/Token/Warriors
+    amount: int
+
+
+@dataclass(frozen=True)
+class RemoveBuildingFromBoard:
+    player: FactionId
+    clearing: int
+    thing: BuildingId
+
+
+@dataclass(frozen=True)
+class RemoveTokenFromBoard:
+    player: FactionId
+    clearing: int
+    thing: TokenId

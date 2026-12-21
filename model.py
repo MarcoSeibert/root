@@ -11,9 +11,11 @@ from constants import (
     FACTIONS_FILE,
     ITEM_SUPPLY,
     AnyColor,
+    BuildingId,
     FactionId,
     ItemId,
     SuitId,
+    TokenId,
 )
 from maps import ClearingInfo, Map
 
@@ -110,8 +112,8 @@ class Faction:
     name_deu: str = ""
     name_eng: str = ""
     number_of_warriors: int = 0
-    buildings: dict[str, int] = field(default_factory=dict)
-    tokens: dict[str, int] = field(default_factory=dict)
+    buildings: dict[BuildingId, int] = field(default_factory=dict)
+    tokens: dict[TokenId, int] = field(default_factory=dict)
     faction_cards: dict[str, dict] = field(default_factory=dict)
 
     @classmethod
@@ -182,8 +184,8 @@ class Player:
     seat: int
     score: int = 0
     warriors: int = 0
-    buildings: dict[str, int] = field(default_factory=dict)
-    tokens: dict[str, int] = field(default_factory=dict)
+    buildings: dict[BuildingId, int] = field(default_factory=dict)
+    tokens: dict[TokenId, int] = field(default_factory=dict)
 
     def set_start_supply(self) -> None:
         """Setzt den Vorrat des Spielers anhand der Fraktionswerte."""
@@ -212,9 +214,9 @@ class ClearingState:
     board: BoardState
     remaining_ruins: int = 0
     warriors: dict[FactionId, int] = field(default_factory=dict)
-    tokens: dict[FactionId, dict[str, int]] = field(default_factory=dict)
-    buildings: dict[FactionId, dict[str, int]] = field(default_factory=dict)
-    ruin_items: dict[str, int] = field(default_factory=dict)
+    tokens: dict[FactionId, dict[TokenId, int]] = field(default_factory=dict)
+    buildings: dict[FactionId, dict[BuildingId, int]] = field(default_factory=dict)
+    ruin_items: dict[ItemId, int] = field(default_factory=dict)
     pawns: set[FactionId] = field(default_factory=set)
 
     @property

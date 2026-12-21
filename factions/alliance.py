@@ -4,4 +4,4 @@ from factions.base import FactionLogic
 class Alliance(FactionLogic):
     """Spiellogik der Waldland-Allianz."""
 
-    crafting_pieces = ("Sympathie",)
+    crafting_pieces = ("sympathie",)
