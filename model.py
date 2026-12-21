@@ -131,8 +131,8 @@ class Faction:
             name_deu=d.get("name_deu", ""),
             name_eng=d.get("name_eng", ""),
             number_of_warriors=d.get("number_of_warriors", 0),
-            buildings=d.get("buildings") or {},
-            tokens=d.get("tokens") or {},
+            buildings={BuildingId(k): v for k, v in (d.get("buildings") or {}).items()},
+            tokens={TokenId(k): v for k, v in (d.get("tokens") or {}).items()},
             faction_cards=d.get("faction_cards") or {},
         )
 

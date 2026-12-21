@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from constants import SuitId
+from constants import BuildingId, SuitId, TokenId
 from model import BoardState, Player
 
 
@@ -18,11 +18,12 @@ class FactionLogic:
 
     Attributes:
         player: Spieler, zu dem diese Fraktionslogik gehört.
-        crafting_pieces: Namen der Gebäude und Plättchen, mit denen die Fraktion nach der
-            Grundregel herstellt. Leer, wenn die Fraktion eine eigene Zählweise hat (Vagabund).
+        crafting_buildings: Namen der Gebäude, mit denen die Fraktion herstellt
+        crafting_tokens: Namen der Plättchen, mit denen die Fraktion herstellt
     """
 
-    crafting_pieces: tuple[str, ...] = ()
+    crafting_buildings: tuple[BuildingId, ...] = ()
+    crafting_tokens: tuple[TokenId, ...] = ()
 
     def __init__(self, player: Player) -> None:
         self.player = player
@@ -53,10 +54,10 @@ class FactionLogic:
         faction = self.player.faction.id
         symbols: dict[SuitId, int] = {}
         for clearing in game.board_state.clearings:
-            count = sum(
-                clearing.buildings.get(faction, {}).get(station, 0)
-                + clearing.tokens.get(faction, {}).get(station, 0)
-                for station in self.crafting_pieces
+            buildings = clearing.buildings.get(faction, {})
+            tokens = clearing.tokens.get(faction, {})
+            count = sum(buildings.get(b, 0) for b in self.crafting_buildings) + sum(
+                tokens.get(t, 0) for t in self.crafting_tokens
             )
             if count:
                 symbols[clearing.suit] = symbols.get(clearing.suit, 0) + count
