@@ -1,3 +1,4 @@
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QComboBox, QLabel
 
@@ -18,10 +19,33 @@ class SetUpController:
             self.view.add_player_row(i, self.factions)
 
     def on_faction_selected(self, thumb: QLabel, combo: QComboBox) -> None:
-        fac = Faction.find_by_name(combo.currentText(), self.factions)
-        if fac is not None and fac.thumb_path:
-            thumb.setPixmap(QPixmap(fac.thumb_path).scaled(60, 60))
+        name = combo.currentText()
+        if not name:
+            thumb.clear()
+        else:
+            try:
+                fac = Faction.find_by_name(combo.currentText(), self.factions)
+            except ValueError:
+                return
+            if fac.thumb_path:
+                pixmap = QPixmap(fac.thumb_path).scaled(
+                    60,
+                    60,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+                thumb.setPixmap(pixmap)
+        self._update_faction_availability()
 
     def start(self) -> None:
-        self.view.add_player_row(0, self.factions)
+        self.on_count_input(self.view.enter_box.value())
         self.view.show()
+
+    def _update_faction_availability(self) -> None:
+        taken = {r.faction.currentText() for r in self.view.rows() if r.faction.currentText()}
+        for r in self.view.rows():
+            own = r.faction.currentText()
+            for item in r.items:
+                text = item.text()
+                available = (not text) or text == own or text not in taken
+                item.setEnabled(available)
