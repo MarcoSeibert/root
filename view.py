@@ -25,7 +25,6 @@ class PlayerRow:
     thumb: QLabel
     name: QLineEdit
     faction: QComboBox
-    faction_id: str
 
 
 class SetUpWindow(QMainWindow):
@@ -85,33 +84,40 @@ class SetUpWindow(QMainWindow):
         row_layout = QHBoxLayout(widget)
 
         thumb = QLabel()
+        thumb.setFixedSize(60, 60)
 
         name = QLineEdit()
-        thumb.setFixedSize(60, 60)
         name.setPlaceholderText(f"Spieler {index + 1} – Name")
 
         faction = QComboBox()
         faction.addItem("", None)
         for fac in faction_list:
             faction.addItem(fac.name_deu, fac.id)
-
-        taken = {row.faction_id for row in self._rows}
-        for i in range(1, faction.count()):
-            if faction.itemData(i) not in taken:
-                faction.setCurrentIndex(i)
-                break
-
-        faction.currentIndexChanged.connect(lambda _, i=index: self._on_faction_changed(i))
+        faction.currentIndexChanged.connect(lambda _, i=index: self._on_combo_changed(i))
 
         row_layout.addWidget(thumb)
         row_layout.addWidget(name)
         row_layout.addWidget(faction)
 
         self.players_layout.addWidget(widget)
-        self._rows.append(PlayerRow(widget, thumb, name, faction, self._selected_id(faction)))
-        self._on_faction_changed(index)
+        self._rows.append(PlayerRow(widget, thumb, name, faction))
+
+    def set_selection(self, index: int, faction: FactionId | None) -> None:
+        """Zeigt die Fraktion in der Zeile an, ohne ein Signal zu senden."""
+        combo = self._rows[index].faction
+        combo.blockSignals(True)
+        combo.setCurrentIndex(0 if faction is None else combo.findData(faction))
+        combo.blockSignals(False)
+
+    def set_locked(self, index: int, locked: set[FactionId]) -> None:
+        """Sperrt die angegebenen Fraktionen in der Auswahl der Zeile (der leere Eintrag nie)."""
+        combo = self._rows[index].faction
+        model = cast(QStandardItemModel, combo.model())
+        for i in range(combo.count()):
+            model.item(i).setEnabled(combo.itemData(i) not in locked)
 
     def set_thumb(self, index: int, path: str) -> None:
+        """Zeigt das Bild unter ``path`` in der Zeile an (leer, falls nicht ladbar)."""
         thumb = self._rows[index].thumb
         pixmap = QPixmap(path)
         if pixmap.isNull():
@@ -134,32 +140,7 @@ class SetUpWindow(QMainWindow):
         self.players_layout.removeWidget(row.widget)
         row.widget.hide()
         row.widget.deleteLater()
-        self._refresh_faction_availability()
 
-    @staticmethod
-    def _selected_id(faction: QComboBox) -> str:
-        data = faction.currentData()
-        return "" if data is None else str(data)
-
-    def _on_faction_changed(self, index: int) -> None:
-        row = self._rows[index]
-        new_id = self._selected_id(row.faction)
-        if new_id and any(new_id == other.faction_id for other in self._rows if other is not row):
-            # Fraktion ist schon vergeben (gesperrte Einträge lassen sich per Code
-            # trotzdem wählen): Auswahl zurücksetzen, ohne weiteres Signal.
-            previous = row.faction.findData(row.faction_id) if row.faction_id else 0
-            row.faction.blockSignals(True)
-            row.faction.setCurrentIndex(previous)
-            row.faction.blockSignals(False)
-            return
-        row.faction_id = new_id
-        self._refresh_faction_availability()
-        self.faction_selected.emit(index, str(FactionId(new_id)) if new_id else "")
-
-    def _refresh_faction_availability(self) -> None:
-        """Sperrt in jeder Zeile die Fraktionen, die eine andere Zeile gewählt hat."""
-        for row in self._rows:
-            others = {r.faction_id for r in self._rows if r is not row}
-            model = cast(QStandardItemModel, row.faction.model())
-            for i in range(row.faction.count()):
-                model.item(i).setEnabled(row.faction.itemData(i) not in others)
+    def _on_combo_changed(self, index: int) -> None:
+        data = self._rows[index].faction.currentData()
+        self.faction_selected.emit(index, "" if data is None else str(data))

@@ -28,4 +28,4 @@ if __name__ == "__main__":
     controller = SetUpController(factions)
     controller.start()
 
-    app.exec()
+    sys.exit(app.exec())
